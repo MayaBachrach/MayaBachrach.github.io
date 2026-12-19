@@ -1,6 +1,6 @@
 # Maya Bachrach — Portfolio
 
-[Website](https://mayabachrach.github.io/portfolio/) · [Filled cards](https://mayabachrach.github.io/portfolio/?cards=filled) · [Outline cards](https://mayabachrach.github.io/portfolio/?cards=outline)
+[Website](https://mayabachrach.github.io/) · [Filled cards](https://mayabachrach.github.io/?cards=filled) · [Outline cards](https://mayabachrach.github.io/?cards=outline)
 
 Static website hosted on GitHub Pages. No build step or dependencies are required.
 

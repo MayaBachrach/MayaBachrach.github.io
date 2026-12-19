@@ -3,7 +3,7 @@
 ## Baseline and publication
 - Inspected main 1ff45db214397a4d26f5ed75fe598b1a3fda2970 and dev 2dbb930d708cafca61873515c3dabfa2338fd57a.
 - Work follows AGENTS.md: develop on dev, publish its snapshot under main:dev/. Production root is a separate release.
-- Preview: https://mayabachrach.github.io/portfolio/dev/
+- Preview: https://mayabachrach.github.io/dev/
 - No previous PROJECT_STATE.md existed on dev.
 
 ## Delivered

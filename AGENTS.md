@@ -1,8 +1,8 @@
 # Maya Bachrach portfolio
 
 ## Scope and deployment
-- Repository: MayaBachrach/portfolio. Develop on `dev` and keep changes in small commits. Production comes from the root of `main`.
-- GitHub Pages also serves the dev preview at https://mayabachrach.github.io/portfolio/dev/. Publish it by copying the tested dev tree into `main:dev/` only. Verify the candidate diff contains only paths under `dev/` before advancing `main`. Never merge the dev branch wholesale into production without Maya's explicit release approval.
+- Repository: MayaBachrach/mayabachrach.github.io. Develop on `dev` and keep changes in small commits. Production comes from the root of `main`.
+- GitHub Pages also serves the dev preview at https://mayabachrach.github.io/dev/. Publish it by copying the tested dev tree into `main:dev/` only. Verify the candidate diff contains only paths under `dev/` before advancing `main`. Never merge the dev branch wholesale into production without Maya's explicit release approval.
 - GitHub Git Data API can publish without a local Git checkout: create a tree based on the current dev head, create a commit with that head as parent, then update the dev ref without force. For the preview, use the resulting tree SHA as a mode `040000` entry at `dev` in a tree based on the current main head. Use the current main head as parent and verify the diff before updating the ref. Check Pages deployment and run smoke tests against the preview URL.
 - GitHub can store and review edits, but an editing session needs a Node runner to rebuild and test them. If a ChatGPT session has read-only GitHub access, produce a patch or PR for a session with write access.
 
