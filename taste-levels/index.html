@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Taste levels</title>
+<style>
+@font-face{font-family:ui;src:url(fonts/en-familjengrotesk.woff2)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+:root{--ink:#17130f;--paper:#efeeeb;--hit:#d3122f}
+html,body{height:100%}body{background:var(--paper);color:var(--ink);font:17px/1.35 ui,system-ui,sans-serif;max-width:560px;margin:auto;padding:0 14px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible{outline:3px solid #1f3bff;outline-offset:3px}
+h1{font-size:38px;line-height:1;letter-spacing:-.03em}h2{font-size:25px;line-height:1.1;letter-spacing:-.02em}
+#home{padding:26px 0 40px}#home p{margin:10px 0 20px;max-width:34ch}
+.lv{display:grid;grid-template-columns:34px 1fr auto;align-items:center;width:100%;min-height:66px;text-align:left;border-top:2px solid var(--ink);gap:6px;font-size:21px}
+.lv:last-of-type{border-bottom:2px solid var(--ink)}.lv i{font-style:normal;font-size:15px}.lv.now{background:var(--ink);color:var(--paper);margin:0 -14px;padding:0 14px;width:calc(100% + 28px)}
+.mini{display:flex;gap:4px}.mini>*{width:38px;height:38px;border-radius:7px;overflow:hidden;position:relative;flex:none}
+#play{display:none;padding-bottom:104px}body.p #home{display:none}body.p #play{display:block}
+.top{display:flex;align-items:center;justify-content:space-between;padding:12px 0 8px}.top button{min-height:44px;padding-right:18px;font-size:17px;text-decoration:underline;text-underline-offset:4px}
+.steps{display:flex;gap:4px}.steps b{width:22px;height:5px;background:#cbc8c2;border-radius:3px}.steps b.on{background:var(--ink)}
+#ask{margin:2px 0 14px;min-height:27px}
+#g{display:grid;gap:10px}
+.t{position:relative;display:block;width:100%;border-radius:12px;background:#fff;aspect-ratio:var(--ar,1);transition:transform .15s}
+.t>.in{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
+.t[aria-pressed=true]{transform:scale(.93)}.t[aria-pressed=true]:after{content:"";position:absolute;inset:-6px;border:5px solid var(--hit);border-radius:17px}
+.t img{width:100%;height:100%;object-fit:cover;display:block}.m img{position:absolute;inset:0;object-fit:contain;padding:4%}.m{background:#e2e0dc}
+.f{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;color:#111;line-height:1.02;white-space:nowrap}
+.f span{display:block}.fx{align-items:stretch;justify-content:space-between;padding:9% 8%;text-align:left}.fx .s{white-space:normal;line-height:1.25}.fx .h{text-align:right}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:none;background:linear-gradient(transparent,var(--paper) 30%)}body.p #bar{display:block}
+#next{display:block;width:100%;max-width:532px;margin:auto;min-height:58px;border-radius:14px;background:var(--ink);color:var(--paper);font-size:20px}#next:disabled{opacity:.35}
+.win{display:grid;gap:12px;grid-template-columns:repeat(2,1fr)}.win>div>p{font-size:15px;padding:6px 2px 0}.win>div:first-child{grid-column:1/-1}
+#poster{position:relative;aspect-ratio:4/5;overflow:hidden;border-radius:12px;margin:26px 0 8px}#poster .m{position:absolute;background:none;width:78%;aspect-ratio:1;left:11%;top:21%}
+#poster .a,#poster .h{position:absolute;left:6%;right:6%;line-height:1;white-space:nowrap}#poster .a{top:5%}#poster .h{bottom:5%;text-align:right}
+.wait{grid-column:1/-1;padding:40px 0;text-align:center}a{color:inherit}
+@media(prefers-reduced-motion:reduce){.t{transition:none}}
+</style></head><body>
+<main id="home"></main>
+<main id="play"><div class="top"><button id="exit">All levels</button><div class="steps" id="steps" aria-hidden="true"></div></div><h2 id="ask"></h2><div id="g"></div></main>
+<div id="bar"><button id="next">Next</button></div>
+<script src="data.js?v=1"></script>
+<script>
+{const $=i=>document.getElementById(i),KEY='taste-levels-v1',esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let S={lv:{},g:[]};try{S=JSON.parse(localStorage.getItem(KEY))||S}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const L=id=>S.lv[id]||{},best=id=>L(id).best||[],picks=id=>L(id).pick||[];
+// ---------- colour maths (OKLab: distances match what eyes see)
+const rgb=h=>[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255),lin=c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4,gam=c=>c<=.0031308?12.92*c:1.055*c**(1/2.4)-.055;
+const labC={};function lab(h){if(labC[h])return labC[h];const[r,g,b]=rgb(h).map(lin),l=Math.cbrt(.4122*r+.5363*g+.0515*b),m=Math.cbrt(.2119*r+.6807*g+.1074*b),s=Math.cbrt(.0883*r+.2817*g+.63*b);return labC[h]=[.2105*l+.7936*m-.0041*s,1.978*l-2.4286*m+.4506*s,.026*l+.7828*m-.8087*s]}
+function hex(L,a,b){const l=(L+.3963*a+.2158*b)**3,m=(L-.1056*a-.0639*b)**3,s=(L-.0895*a-1.2915*b)**3;return[4.0767*l-3.3077*m+.231*s,-1.2685*l+2.6098*m-.3413*s,-.0042*l-.7034*m+1.7076*s].map(c=>Math.round(255*Math.min(1,Math.max(0,gam(Math.max(0,c))))).toString(16).padStart(2,'0')).join('').toUpperCase()}
+const cs=(p,q)=>{const a=lab(p),b=lab(q);return Math.exp(-((a[0]-b[0])**2*1.1+(a[1]-b[1])**2*5+(a[2]-b[2])**2*5)/.045)};
+const vs=(a,b)=>{const x=KIT.feat[a],y=KIT.feat[b];if(!x||!y)return a===b?1:0;let s=0;for(let i=0;i<x.length;i++)s+=x[i]*y[i];return s/10000};
+const ps=(a,b)=>{const A=a.split('-'),B=b.split('-');return(A.reduce((s,x)=>s+Math.max(...B.map(y=>cs(x,y))),0)/A.length+B.reduce((s,x)=>s+Math.max(...A.map(y=>cs(x,y))),0)/B.length)/2};
+const ms=(a,b)=>{const A=a.split('+'),B=b.split('+');return A.length!==B.length?0:A.reduce((s,x,i)=>s+vs(x,B[i]),0)/A.length};
+const pairs=(a,b)=>{const A=a.split('+'),B=b.split('+');return A.length<2||B.length<2?0:Math.max(vs(A[0],B[0])+vs(A[1],B[1]),vs(A[0],B[1])+vs(A[1],B[0]))/2};
+// how much she liked a thing in an earlier level: best counts most, passes count against
+const worth=(lv,x,sim)=>{const l=L(lv);if(!l.seen)return 0;const top=(a,k)=>{const v=a.map(y=>sim(x,y)).sort((p,q)=>q-p).slice(0,k);return v.length?v.reduce((s,z)=>s+z,0)/v.length:0},no=l.seen.filter(y=>!l.pick.includes(y));return top(l.pick,2)+.8*top(l.best||[],1)-.6*top(no,3)};
+// ---------- what the swipe game already knows, read on this phone only
+let KN=null;const vk=t=>{let h=2166136261;for(const k of t)h=Math.imul(h^k.charCodeAt(0),16777619)>>>0;return h&0x3fffffff};
+async function know(){try{const log=JSON.parse(localStorage.getItem('taste-swipe-v1'))||[];if(log.length<40)return;const[j,b]=await Promise.all([fetch('../taste-swipe/eyes.json').then(r=>r.json()),fetch('../taste-swipe/eyes.bin?v=2').then(r=>r.arrayBuffer())]);
+  const D=j.d,z=D+5,dv=new DataView(b),i8=new Int8Array(b),ix=new Map();for(let i=0;i<b.byteLength/z|0;i++)ix.set(dv.getUint32(i*z,true),i);
+  const Y=new Float32Array(D),N=new Float32Array(D);let y=0,n=0;for(const s of log){const i=ix.get(vk(s.id));if(i===undefined||s.like===null)continue;const w=s.like?(s.wt===2?2:1):1,T=s.like?Y:N;s.like?y+=w:n+=w;for(let d=0;d<D;d++)T[d]+=w*i8[i*z+5+d]}
+  if(y<10||n<10)return;const W=Y.map((v,d)=>v/y-N[d]/n);const l=Math.hypot(...W);KN={vec:id=>{const i=ix.get(vk(id));if(i===undefined)return 0;let s=0,q=0;for(let d=0;d<D;d++){const v=i8[i*z+5+d];s+=v*W[d];q+=v*v}return 2*s/l/Math.sqrt(q)},col:h=>W[D-15+bin(h)]/8}}catch{}}
+function bin(h){const[r,g,b]=rgb(h),M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m,s=M?d/M:0;if(M<.22)return 10;if(s<.16)return M>.86?11:12;let H=(M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4)*60;
+  if((H<65||H>345)&&s<.5&&M>.55&&H>=12)return 13;if(M<=.62&&s<.85&&H>=8&&H<50)return 14;if((H>=290||H<12)&&s<.45&&M>.6)return 9;for(const[a,k]of[[14,0],[42,1],[66,2],[95,3],[160,4],[200,5],[255,6],[295,7],[345,8]])if(H<a)return k;return 0}
+// ---------- drawing one item
+const IMG={};let cb=0;
+function pins(ids){const need=ids.filter(i=>!IMG[i]);if(!need.length)return Promise.resolve();const part=[];for(let i=0;i<need.length;i+=20)part.push(need.slice(i,i+20));
+  return Promise.all(part.map(p=>new Promise(ok=>{const n='lvCb'+(++cb),e=document.createElement('script'),end=()=>{clearTimeout(t);e.remove();ok()},t=setTimeout(end,9000);window[n]=r=>{for(const x of Array.isArray(r?.data)?r.data:[]){const u=x.images?.['236x']?.url;if(u?.startsWith('https://i.pinimg.com/'))IMG[x.id]=u}end()};e.onerror=end;e.src='https://widgets.pinterest.com/v3/pidgets/pins/info/?pin_ids='+p.join(',')+'&callback='+n;document.head.append(e)})))}
+const face=new Set;function font(k){if(!face.has(k)){face.add(k);const f=new FontFace(k,`url(fonts/${k}.woff2)`);document.fonts.add(f);f.load().then(refit,()=>{})}return`font-family:'${k}'`}
+let fitT;function refit(){clearTimeout(fitT);fitT=setTimeout(()=>document.querySelectorAll('[data-fit]').forEach(e=>{const box=e.closest('.in,#poster');if(!box)return;const max=box.clientWidth*(+e.dataset.fit),hi=box.clientHeight*(+e.dataset.h||.42);if(!max)return;e.style.fontSize='40px';const w=e.scrollWidth&&getW(e),k=40*max/(w||1);e.style.fontSize=Math.min(k,hi)+'px'}),30)}
+const getW=e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().width/(e.closest('.t')&&e.closest('.t').getAttribute('aria-pressed')==='true'?.93:1)};
+const mat=(a,b)=>`<div class="in m"><img alt="" src="mat/${KIT.slug[b]}_b.webp"><img alt="" src="mat/${KIT.slug[a]}_r.webp"></div>`;
+const fitS=(t,k,w,h,x='')=>`<span data-fit="${w}" data-h="${h}" style="${k?font(k)+';':''}width:max-content;${x}">${t}</span>`;
+function treat(k){const R=font('he-rubik'),c='width:max-content;';if(k==='T0'){const F=['he-suezone','he-gveretlevin','he-rubikpixels','he-frankruhllibre','he-rubikbubbles','he-karantina'],q=[...'רעשטוב'].map((l,i)=>`<b style="font-weight:400;${font(F[i])};font-size:${[1,1.25,.9,1.1,.95,1.3][i]}em">${l}</b>`);return[q.slice(0,3),q.slice(3)].map(x=>`<span data-fit=".72" data-h=".36" style="${c}">${x.join('')}</span>`).join('')}
+  const st={T1:'transform:scaleX(1.9);',T2:'transform:scaleY(1.7);',T3:'filter:blur(.045em);',T5:'color:transparent;-webkit-background-clip:text;background-clip:text;background-image:radial-gradient(#111 38%,transparent 42%);background-size:.105em .105em;'}[k],w={T1:.45,T2:.42}[k]||.8,h={T2:.22}[k]||.36;
+  if(k==='T4'){const s=w=>`<span data-fit=".74" data-h=".36" style="${c}${R};position:relative;display:grid">${[0,1,2,3,4,5,6].map(i=>`<b aria-hidden="${i>0}" style="grid-area:1/1;font-weight:400;clip-path:inset(${i*14.3}% -30% ${100-(i+1)*14.4}% -30%);transform:translateX(${[0,.05,.16,.3,.12,-.05,0][i]}em) scaleX(${[1,1,1.06,1.2,1.05,1,1][i]})">${w}</b>`).join('')}</span>`;return s('רעש')+s('טוב')}
+  return['רעש','טוב'].map(x=>`<span data-fit="${w}" data-h="${h}" style="${c}${R};${st}">${x}</span>`).join('')}
+function palette(p,n){const c=p.split('-').map(x=>'#'+x);return`<div class="in"><svg viewBox="0 0 100 100" width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true"><path fill="${c[0]}" d="M0 0h100v100H0z"/><path fill="${c[1]}" d="M100 0v63C78 74 52 66 45 45 40 27 48 10 60 0z"/><path fill="${c[2]}" d="M0 72h72v28H0z"/><circle fill="${c[3]}" cx="26" cy="64" r="17"/><path fill="none" stroke="${c[4]}" stroke-width="4" d="M8 14h26M8 24h18M80 80l12 12M92 80L80 92"/></svg></div>`}
+const T={
+ colour:h=>`<div class="in" style="background:#${h}"></div>`,
+ font:k=>/^T\d/.test(k)?`<div class="in f" dir="rtl">${treat(k)}</div>`:`<div class="in f"${k[0]==='h'?' dir="rtl"':''}>${(k[0]==='h'?['רעש','טוב']:['Good','Noise']).map(x=>fitS(x,k,.8,.38)).join('')}</div>`,
+ pin:i=>`<div class="in"><img alt="" src="${esc((big?(IMG[i]||'').replace('/236x/','/564x/'):IMG[i])||'')}"></div>`,
+ mat:m=>mat(m,m),mix:m=>mat(...m.split('+')),pal:p=>palette(p),
+ fmix:m=>{const[a,b,h]=m.split('+');return`<div class="in f fx">${fitS('Good Noise',a,.84,.3)}<span class="s" style="${font(b)};font-size:${big?21:15}px">Thursday, till late.<br>Bring a friend, 23:00</span><span class="h" dir="rtl" style="width:100%">${/^T/.test(h)?'':fitS('רעש טוב',h,.66,.26,'display:inline-block')}</span></div>`}};
+let big=false;
+const nameOf=(lv,x)=>lv.kind==='colour'?KIT.cname[x]||'Your own shade':lv.kind==='pal'?KIT.pname[x]||'Mixed from your colours':lv.kind==='mix'||lv.kind==='mat'?[...new Set(x.split('+'))].map(k=>k[0].toUpperCase()+k.slice(1)).join(' and '):lv.kind==='fmix'?x.split('+').map(k=>KIT.fname[k]).join(', '):KIT.fname[x]||KIT.pin[x]||'';
+// ---------- mixes built from what she chose, not only from my list
+const uniq=a=>[...new Set(a)],far=(x,a,sim)=>a.filter(y=>y!==x).sort((p,q)=>sim(x,p)-sim(x,q));
+function myPalettes(){const B=best('colours').length?best('colours'):picks('colours').slice(0,5),out=[];if(!B.length)return out;
+  // keep the balance of a palette that works, swap its nearest colour for hers
+  KIT.pal.forEach((p,i)=>{const c=p.split('-'),b=B[i%B.length],k=c.map((x,j)=>[cs(x,b),j]).sort((x,y)=>y[0]-x[0])[0][1];if(!c.includes(b)){const d=[...c];d[k]=b;out.push([cs(c[k],b),d.join('-')])}});
+  const a=out.sort((x,y)=>y[0]-x[0]).slice(0,8).map(x=>x[1]);
+  // only hers, plus one shade that should not fit
+  for(let i=0;i<Math.min(6,B.length*2);i++){const b=B[i%B.length],o=far(b,uniq([...B,...picks('colours')]),cs),[l,x,y]=lab(b),t=(i%2?2.5:.65),wrong=hex(Math.min(.92,Math.max(.25,l>.6?l-.28:l+.3)),x*Math.cos(t)-y*Math.sin(t),x*Math.sin(t)+y*Math.cos(t));if(o.length>1)a.push([i%2?o[0]:b,i%2?b:o[0],o[1]||'F6F1E7',wrong,l>.55?'121212':'F6F1E7'].join('-'))}
+  return uniq(a)}
+function myFonts(){const E=uniq([...best('fonts'),...picks('fonts')]).slice(0,8),H=uniq([...best('hebrew'),...picks('hebrew')]).filter(k=>k[0]==='h').slice(0,8),out=[];if(!E.length)return out;
+  const text=['en-instrumentserif','en-cutivemono','en-familjengrotesk','en-spacemono','en-reeniebeanie','en-bodonimoda'];E.forEach((e,i)=>{const s=far(e,uniq([...E,...text]),vs);out.push([e,s[i%2],H.length?H[i%H.length]:KIT.fmix[i].split('+')[2]].join('+'));if(i<5&&H.length)out.push([e,far(e,text,vs)[0],far(H[0],H,vs)[i%Math.max(1,H.length-1)]||H[0]].join('+'))});return uniq(out)}
+function myMats(){const B=best('materials').length?best('materials'):picks('materials').slice(0,5),P=picks('materials'),out=[];B.forEach((b,i)=>{const o=far(b,P,vs);if(o[0])out.push(i%2?o[0]+'+'+b:b+'+'+o[0]);if(o[1])out.push(b+'+'+o[1]);const w=far(b,KIT.mat,vs)[i];if(w)out.push(w+'+'+b)});B.forEach((b,i)=>{if(B[i+1])out.push(b+'+'+B[i+1])});return uniq(out)}
+const inter=(mine,list)=>{const o=[];for(let i=0;i<Math.max(mine.length,list.length);i++){if(list[i])o.push(list[i]);if(mine[i])o.push(mine[i])}return uniq(o)};
+// ---------- the levels
+const LV=[
+ {id:'colours',t:'Colours',ask:'Tap every colour you like',kind:'colour',cols:3,per:12,pages:4,pool:()=>KIT.col,sim:cs,prior:h=>KN?KN.col(h):0,grow:1},
+ {id:'fonts',t:'Fonts',ask:'Tap every font you like',kind:'font',cols:2,per:10,pages:4,ar:1.25,pool:()=>KIT.en,sim:vs},
+ {id:'hebrew',t:'Hebrew fonts',ask:'Now in Hebrew',kind:'font',cols:2,per:10,pages:4,ar:1.25,pool:()=>KIT.he,sim:vs},
+ {id:'angles',t:'Angles',ask:'Look at where the camera is, not who is in it',kind:'pin',cols:3,per:9,pages:3,ar:.8,pool:()=>KIT.ang,sim:vs,prior:i=>KN?KN.vec(i):0},
+ {id:'materials',t:'Textures and materials',ask:'Same shape every time. Which ones do you want to touch?',kind:'mat',cols:3,per:9,pages:4,pool:()=>KIT.mat,sim:vs,prior:m=>KN?KN.vec('m:'+m):0},
+ {id:'palettes',t:'Colour palettes',ask:'Which colours belong together?',kind:'pal',cols:2,per:8,pages:4,pool:()=>inter(myPalettes(),KIT.pal),sim:ps,prior:p=>p.split('-').reduce((s,c)=>s+worth('colours',c,cs),0)/5},
+ {id:'fontmix',t:'Font mixes',ask:'Which fonts look good in the same place?',kind:'fmix',cols:2,per:6,pages:4,ar:.92,pool:()=>inter(myFonts(),KIT.fmix),sim:ms,prior:m=>{const[a,b,h]=m.split('+');return(worth('fonts',a,vs)*1.4+worth('fonts',b,vs)*.6+worth('hebrew',h,vs))/3}},
+ {id:'matmix',t:'Texture mixes',ask:'One material around another',kind:'mix',cols:3,per:9,pages:4,pool:()=>inter(myMats(),KIT.tmix),sim:pairs,prior:m=>m.split('+').reduce((s,x)=>s+worth('materials',x,vs),0)/2},
+ {id:'media',t:'Mixed media',ask:'Look at how it is made',kind:'pin',cols:3,per:9,pages:5,ar:.8,pool:()=>KIT.med,sim:vs,prior:i=>(KN?KN.vec(i):0)+.3*worth('angles',i,vs)}];
+const MAX=5;
+let lv=null,run=null; // run: {seen,pick,page,shown,stage}
+function rate(l,x,r){const top=(a,k)=>{const v=a.map(y=>l.sim(x,y)).sort((p,q)=>q-p).slice(0,k);return v.length?v.reduce((s,z)=>s+z,0)/v.length:0};const no=r.seen.filter(y=>!r.pick.includes(y));return(r.pick.length?1.3*top(r.pick,3)-.8*top(no,4):0)+(l.prior?l.prior(x)*(r.pick.length?.6:1):0)}
+const mixUp=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function deal(l,r){let left=(r.pool||=l.pool()).filter(x=>!r.seen.includes(x)&&(l.kind!=='pin'||IMG[x]));
+  if(r.page<2)return left.slice(0,l.per); // two pages chosen by hand to jump between moods
+  if(l.grow&&r.page===l.pages-1&&r.pick.length){ // last colour page: shades next to hers that are not in any list
+    const n=[];for(const h of mixUp([...r.pick]).slice(0,7)){const[a,b,c]=lab(h),k=Math.random()<.5;n.push(k?hex(Math.max(.2,a-.1),b*.8,c*.8):hex(Math.min(.95,a+.06),b*1.2,c*1.2))}left=uniq([...n,...left])}
+  // about two thirds are guesses, the rest is unlike anything on the way here
+  const s=left.map(x=>[rate(l,x,r),x]).sort((a,b)=>b[0]-a[0]),out=[],want=Math.ceil(l.per*.62);
+  while(out.length<want&&s.length){let b=0,t=-9;for(let i=0;i<Math.min(s.length,14);i++){const v=s[i][0]-.7*Math.max(0,...out.map(y=>l.sim(s[i][1],y)));if(v>t){t=v;b=i}}out.push(s.splice(b,1)[0][1])}
+  const rest=s.map(x=>x[1]);while(out.length<l.per&&rest.length){const o=rest.map((x,i)=>[Math.max(...[...r.seen,...out].map(y=>l.sim(x,y))),i]).sort((a,b)=>a[0]-b[0])[0][1];out.push(rest.splice(o,1)[0])}
+  return mixUp(out)}
+// how often the hidden guess put a chosen thing above one she passed on, same page
+function mark(l,r,page,got){if(!r.guess)return;let ok=0,all=0;for(const a of page)if(got.has(a))for(const b of page)if(!got.has(b)){all++;ok+=r.guess[a]>r.guess[b]?1:r.guess[a]===r.guess[b]?.5:0}if(all)S.g.push({l:l.id,p:r.page,ok,all})}
+function tiles(items,on,max){$('g').style.gridTemplateColumns=`repeat(${big&&lv.cols===3?2:lv.cols},1fr)`;$('g').innerHTML=items.map((x,i)=>`<button class="t" data-i="${i}" style="--ar:${lv.ar||1}" aria-pressed="${on.has(x)}" aria-label="${esc(nameOf(lv,x)||'Option '+(i+1))}">${T[lv.kind](x)}</button>`).join('');
+  $('g').querySelectorAll('.t').forEach(b=>b.onclick=()=>{const x=items[+b.dataset.i];if(on.has(x))on.delete(x);else{if(max&&on.size>=max){$('ask').textContent=`${max} is the limit. Tap one to let it go.`;return}on.add(x)}b.setAttribute('aria-pressed',on.has(x));label(on,max)});
+  // a picture that never arrives must not count as a no
+  $('g').querySelectorAll('img').forEach(m=>m.onerror=()=>{const b=m.closest('.t');if(b&&lv.kind==='pin'){run.dead??=[];run.dead.push(items[+b.dataset.i]);b.remove()}});refit();scrollTo(0,0)}
+function label(on,max){const b=$('next');if(max){b.disabled=!on.size;b.textContent=on.size?`Keep ${on.size===1?'this one':'these '+on.size}`:'Pick your best'}else{b.disabled=false;b.textContent=on.size?`Next, ${on.size} picked`:'None of these'}}
+let on=new Set,items=[];
+async function open(id){lv=LV.find(l=>l.id===id);document.body.classList.add('p');const o=L(id);if(o.best)return winners();run=o.run||{seen:[],pick:[],page:0,stage:'many'};$('next').disabled=true;$('g').innerHTML='<div class="wait">Getting things ready</div>';$('ask').textContent=lv.t;$('steps').innerHTML='';
+  if(lv.kind==='pin'){await pins(lv.pool());if(!lv.pool().some(i=>IMG[i])){$('g').innerHTML='<div class="wait">Pinterest is not answering. Try this level again in a minute.</div>';$('next').textContent='Next';return}}
+  if(lv.id!==id)return;show()}
+function show(){if(run.stage==='best')return finals();big=false;items=run.shown?.length?run.shown:deal(lv,run);if(!items.length)return finals();
+  run.shown=items;if(run.page>0||(lv.prior&&(KN||['palettes','fontmix','matmix'].includes(lv.id)))){run.guess={};for(const x of items)run.guess[x]=rate(lv,x,run)}else run.guess=null;
+  keep();on=new Set;$('ask').textContent=lv.ask;$('steps').innerHTML=Array.from({length:lv.pages+1},(_,i)=>`<b class="${i<=run.page?'on':''}"></b>`).join('');tiles(items,on);label(on)}
+const keep=()=>{const{pool,...r}=run;S.lv[lv.id]={...S.lv[lv.id],run:pool&&!['colours','fonts','hebrew','angles','materials','media'].includes(lv.id)?run:r};save()};
+function finals(){big=true;run.stage='best';run.shown=null;keep();items=run.pick;on=new Set;$('steps').innerHTML=Array.from({length:lv.pages+1},()=>'<b class="on"></b>').join('');
+  if(!items.length){$('ask').textContent='Nothing you liked? Then I showed you the wrong things.';$('g').innerHTML='';$('next').disabled=false;$('next').textContent='Try this level again';return}
+  const m=Math.min(MAX,Math.max(1,Math.ceil(items.length/2)));run.max=m;$('ask').textContent=items.length===1?'Only one? Then it must be good.':`These are yours. Keep only the best${m>1?', up to '+m:''}.`;tiles(items,on,m);label(on,m)}
+$('next').onclick=()=>{if(!run)return next();if(run.stage==='best'){if(!run.pick.length){run=null;S.lv[lv.id]={};save();return open(lv.id)}
+    S.lv[lv.id]={seen:run.seen,pick:run.pick,best:[...on],t:Date.now()};save();run=null;return winners()}
+  const page=items.filter(x=>!run.dead?.includes(x));mark(lv,run,page,on);run.seen.push(...page);run.pick.push(...page.filter(x=>on.has(x)));run.page++;run.shown=null;if(run.page>=lv.pages)run.stage='best';show()};
+function next(){const n=LV.find(l=>!L(l.id).best);n?open(n.id):home()}
+async function winners(){run=null;big=true;const b=best(lv.id);if(lv.kind==='pin')await pins(b);$('steps').innerHTML='';$('ask').textContent='Your '+lv.t.toLowerCase();$('g').style.gridTemplateColumns='1fr';
+  $('g').innerHTML=`<div class="win">${b.map((x,i)=>`<div><div class="t" style="--ar:${i?lv.ar||1:Math.max(1.3,lv.ar||1)}">${T[lv.kind](x)}</div><p>${esc(nameOf(lv,x))}</p></div>`).join('')}</div><p style="padding:18px 0"><button id="again" style="text-decoration:underline;min-height:44px">Play this level again</button></p>`;
+  $('again').onclick=()=>{S.lv[lv.id]={};save();open(lv.id)};const n=LV.find(l=>!L(l.id).best);$('next').disabled=false;$('next').textContent=n?'Next level: '+n.t:'See it all together';refit();scrollTo(0,0)}
+function poster(){const p=(best('palettes')[0]||'').split('-'),f=(best('fontmix')[0]||'').split('+'),m=best('matmix')[0]||best('materials')[0];if(p.length<5||f.length<3||!m)return'';const c=lab(p[0])[0]>.6?'#121212':'#F6F1E7',near=p.slice(1).map(x=>[Math.abs(lab(x)[0]-lab(p[0])[0]),x]).sort((a,b)=>b[0]-a[0])[0],ink=near[0]>.35?'#'+near[1]:c,[a,b]=m.split('+');
+  return`<div id="poster" style="background:#${p[0]};color:${ink}"><svg viewBox="0 0 80 100" style="position:absolute;inset:0" aria-hidden="true"><circle cx="40" cy="51" r="34" fill="#${p[1]}"/><path d="M0 77h80v23H0z" fill="#${p[2]}" opacity="${Math.abs(lab(p[2])[0]-lab(ink.slice(1))[0])>.3?1:0}"/></svg><div class="a">${fitS('Good Noise',f[0],.88,.2)}</div>${mat(a,b||a)}<div class="h" dir="rtl">${fitS('רעש טוב',f[2],.6,.16)}</div></div><p>Your best palette, fonts and materials in one place.</p>`}
+function home(){run=null;big=false;document.body.classList.remove('p');const n=LV.find(l=>!L(l.id).best),g=S.g.reduce((a,x)=>[a[0]+x.ok,a[1]+x.all],[0,0]);
+  $('home').innerHTML=`<h1>Taste levels</h1><p>${n?'First pick a lot. Then keep only the best. Later levels are mixed from what you kept.':'All nine levels done. This is what you kept.'}</p>`+LV.map((l,i)=>`<button class="lv${l===n?' now':''}" data-l="${l.id}"><i>${i+1}</i><span>${l.t}</span><span class="mini">${l.kind==='pin'||l.kind==='fmix'?'':best(l.id).slice(0,3).map(x=>`<span class="t" style="width:38px">${T[l.kind](x)}</span>`).join('')}</span></button>`).join('')+poster()+(g[1]>150?`<p>My hidden guesses were right ${Math.round(100*g[0]/g[1])}% of the time. Luck would be 50%.</p>`:'')+'<p><a href="../taste-swipe/">Taste swipe</a></p>';
+  $('home').querySelectorAll('.lv').forEach(b=>b.onclick=()=>open(b.dataset.l));refit();scrollTo(0,0)}
+$('exit').onclick=home;addEventListener('resize',refit);know();home()}
+</script></body></html>

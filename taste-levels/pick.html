@@ -1,10 +1,11 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Pick</title><style>body{margin:0;background:#fff;font:700 11px system-ui}#g{display:flex;flex-wrap:wrap}#g div{position:relative;width:99px;height:99px;border:1px solid #fff;overflow:hidden}#g img{width:100%;height:100%;object-fit:cover}#g b{position:absolute;left:0;top:0;background:#000;color:#ff0;padding:0 3px}p{margin:0}</style></head><body>
 <!-- Helper: numbered contact sheet of public Pinterest boards. ?b=user/board,user/board  &want=0-3,1-20 prints pin ids; ?ids=1,2 shows pins -->
-<p id="s">Loading</p><div id="g" aria-hidden="true"></div><script>
+<p id="s">Loading</p><div id="g"></canvas><script>
 const q=new URLSearchParams(location.search),g=document.getElementById('g'),s=document.getElementById('s');
+let cnt=0;const c=g.getContext('2d');c.font='700 11px system-ui';
 const get=(u,i)=>new Promise(d=>{window['p'+i]=r=>d(r?.data?.pins||(Array.isArray(r?.data)?r.data:[]));const e=document.createElement('script');e.onerror=()=>d([]);setTimeout(()=>d([]),9000);e.src='https://widgets.pinterest.com/v3/pidgets/'+u+'callback=p'+i;document.head.append(e)});
 (async()=>{const out=[],w=(q.get('want')||'').split(',').filter(Boolean),L=q.get('ids')?[0]:q.get('b').split(',');
  for(const[i,b]of L.entries()){let p=[];if(q.get('ids')){const a=q.get('ids').split(',');for(let k=0;k<a.length;k+=20)p=p.concat(await get('pins/info/?pin_ids='+a.slice(k,k+20).join(',')+'&',i+'_'+k))}else p=await get('boards/'+b+'/pins/?',i);
-  p.forEach((x,j)=>{const u=x.images?.['236x']?.url;if(w.length){if(w.includes(i+'-'+j))out.push(i+'-'+j+':'+x.id);return}if(!u?.startsWith('https://i.pinimg.com/'))return;const d=document.createElement('div');d.innerHTML='<b>'+(q.get('ids')?j:i+'-'+j)+'</b>';const m=new Image();m.src=u;d.append(m);g.append(d)});await new Promise(d=>setTimeout(d,900))}
+  p.forEach((x,j)=>{const u=x.images?.['236x']?.url;if(w.length){if(w.includes(i+'-'+j))out.push(i+'-'+j+':'+x.id);return}if(!u?.startsWith('https://i.pinimg.com/'))return;const k=cnt++;const m=new Image();m.onload=()=>{const X=k%19*99,Y=(k/19|0)*99,z=Math.max(97/m.width,97/m.height);c.save();c.beginPath();c.rect(X,Y,97,97);c.clip();c.drawImage(m,X+(97-m.width*z)/2,Y+(97-m.height*z)/2,m.width*z,m.height*z);c.restore();c.fillStyle='#000';c.fillRect(X,Y,34,14);c.fillStyle='#ff0';c.fillText(q.get('ids')?j:i+'-'+j,X+2,Y+11)};m.src=u});await new Promise(d=>setTimeout(d,900))}
  s.textContent='done '+out.join(' ')})()
 </script></body></html>
