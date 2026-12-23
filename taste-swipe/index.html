@@ -187,53 +187,23 @@ function growFromHistory(){const t={};for(const s of log){if(s.like===null||!s.b
 // The game learns from those what makes a pic hers, the way Pinterest does: what a pic looks like, many separate tastes, quick reactions.
 const EYE={on:false};
 const vk=t=>{let h=2166136261;for(const k of t)h=Math.imul(h^k.charCodeAt(0),16777619)>>>0;return h&0x3fffffff};
+let LAB=null;try{LAB=JSON.parse(localStorage.getItem('taste-swipe-lab'))}catch{}
+const LABSAVE=()=>{try{localStorage.setItem('taste-swipe-lab',JSON.stringify(LAB))}catch{}};
+const short=s=>({id:s.id,like:s.like,wt:s.wt,t:s.t,nu:s.nu});
+const tellAll=()=>EYE.w.postMessage({log:log.map(short)});
 async function openEyes(){try{const[j,b]=await Promise.all([fetch('eyes.json').then(r=>r.json()),fetch('eyes.bin').then(r=>r.arrayBuffer())]);
-  const D=j.d,sz=D+5,n=b.byteLength/sz|0,dv=new DataView(b),i8=new Int8Array(b),X=new Float32Array(n*D),src=new Uint8Array(n),ix=new Map(),mine=[];
-  for(let i=0;i<n;i++){ix.set(dv.getUint32(i*sz,true),i);src[i]=i8[i*sz+4]&255;if(src[i]===254)mine.push(i);for(let d=0;d<D;d++)X[i*D+d]=i8[i*sz+5+d]/200}
-  Object.assign(EYE,{D,Q:j.v,n,X,src,ix,mine,W:new Float32Array(D),fin:new Float32Array(n),feeds:j.feeds,shown:new Set});
-  for(const i of mine)EYE.shown.add(i);
-  for(const s of log){const i=ix.get(vk(s.id));if(i!==undefined)EYE.shown.add(i)}
+  const D=j.d,Q=j.v,sz=D+5,n=b.byteLength/sz|0,dv=new DataView(b),i8=new Int8Array(b),X=new Float32Array(n*Q),src=new Uint8Array(n),ix=new Map(),mine=[];
+  for(let i=0;i<n;i++){ix.set(dv.getUint32(i*sz,true),i);src[i]=i8[i*sz+4]&255;if(src[i]===254)mine.push(i);for(let d=0;d<Q;d++)X[i*Q+d]=i8[i*sz+5+d]/200}
+  Object.assign(EYE,{Q,n,X,src,ix,mine,feeds:j.feeds,shown:new Set(mine),loved:[]});
+  let a=0;for(let q=log.length-1;q>=0;q--){const s=log[q],i=ix.get(vk(s.id));if(i===undefined)continue;EYE.shown.add(i);if(s.like&&a++<260)EYE.loved.unshift([i,(s.wt===2?2:1)*(.35+.65*Math.exp(-a/40))])}
   for(const f of j.feeds)if(!BOARDS.some(b=>b.path===f))BOARDS.push({c:f,k:f,path:f,pins:null,state:'new',seenBefore:true});
-  EYE.on=true;recall();study();setTimeout(lab,4000)}catch(e){console.warn('eyes closed',e)}}
+  EYE.w=new Worker('brain.js?v=12');
+  await new Promise((ok,no)=>{EYE.w.onerror=no;setTimeout(()=>no(Error('slow')),30000);EYE.w.onmessage=e=>{const m=e.data;if(m.lab){LAB=m.lab;LABSAVE();slim();return}Object.assign(EYE,m);if(!EYE.on){EYE.on=true;ok()}else{refocus();refill()}};EYE.w.postMessage({eyes:b,D,Q,lab:LAB},[b]);tellAll()})
+  }catch(e){console.warn('eyes closed',e)}}
 const ei=e=>EYE.on?EYE.ix.get(vk(e.id)):undefined;
-const cos=(a,b)=>{const{X,D,Q}=EYE;let s=0;a*=D;b*=D;for(let d=0;d<Q;d++)s+=X[a+d]*X[b+d];return s};
-const TL=3,TN=5;
-// ---- a "way of guessing" is a set of dials. The lab below breeds and tests them on her own answers.
-const G0={lr:1,kn:1,nope:.6,nw:0,ca:0,gl:1,gt:1,gc:1,l2:.004,hl:150,hn:300,un:1,own:30,tau:.12};
-const FRESH=[G0,{...G0,kn:0},{...G0,lr:0},{...G0,ca:1.2,kn:.3,lr:.5},{...G0,gl:.3,gt:1.6,gc:1.2,kn:.4},{...G0,gt:.3,gc:.3,nw:.5},
-  {...G0,lr:.4,kn:.3,nw:1.2,tau:.08},{...G0,hl:50,hn:80},{...G0,hl:900,hn:900,own:60},{...G0,nope:1.1,un:1.8}];
-const RANGE={lr:[0,2],kn:[0,2],nope:[0,1.6],nw:[0,2],ca:[0,2],gl:[.2,1.6],gt:[.2,1.6],gc:[.2,1.6],l2:[.0005,.04],hl:[25,2000],hn:[25,2000],un:[.3,2],own:[0,150],tau:[.05,.3]};
-let LAB={n:0,g:G0,top:[],hist:[]};try{const x=JSON.parse(localStorage.getItem('taste-swipe-lab'));if(x?.g)LAB=x}catch{}
-const saveLab=()=>{try{localStorage.setItem('taste-swipe-lab',JSON.stringify(LAB))}catch{}};
-function note(i,like){const{n}=EYE,arr=like?EYE.L:EYE.N,T=like?TL:TN,g=LAB.g,so=g.nw?(like?EYE.SL:EYE.SN):null;like?EYE.cl++:EYE.cn++;
-  for(let j=0;j<n;j++){const c=j===i?0:cos(i,j);if(so&&j!==i)so[j]+=Math.exp((c-1)/g.tau);const o=j*T;if(c<=arr[o])continue;let q=0;while(q+1<T&&arr[o+q+1]<c){arr[o+q]=arr[o+q+1];q++}arr[o+q]=c}}
-// remember what she loved and what she passed on
-function recall(){const n=EYE.n;EYE.L=new Float32Array(n*TL);EYE.N=new Float32Array(n*TN);EYE.SL=new Float32Array(n);EYE.SN=new Float32Array(n);EYE.cl=EYE.cn=0;EYE.loved=[];let a=0,b=0;
-  for(let q=log.length-1;q>=0;q--){const s=log[q],i=ei(s);if(i===undefined||s.like===null)continue;if(s.like){if(a++<260){note(i,true);EYE.loved.push([i,(s.wt===2?2:1)*(.35+.65*Math.exp(-a/40))])}}else if(b++<350)note(i,false)}
-  EYE.loved.reverse();if(LAB.g.own)for(const i of EYE.mine)note(i,true)}
-// the lessons: [pic, loved?, weight], newest answers first
-function lessons(g,ans){const R=[];let ny=0,nn=0,likes=0;for(const x of ans)likes+=x.y;
-  if(g.own)for(const i of EYE.mine)R.push([i,1,g.own/(g.own+likes)]);
-  for(let q=ans.length-1,age=1;q>=0&&R.length<1700;q--,age++){const x=ans[q];R.push([x.i,x.y,(x.y?x.w:x.w*(x.w<.6?g.un:1))*(.4+Math.exp(-age/(x.y?g.hl:g.hn)))])}
-  for(let q=0;q<250;q++)R.push([(q*2654435761>>>0)%EYE.n,0,.12]);
-  for(const x of R)x[1]?ny+=x[2]:nn+=x[2];for(const x of R)x[2]*=.5/((x[1]?ny:nn)||1);return R}
-const dials=g=>{const{D,Q}=EYE,c=new Float32Array(D);for(let d=0;d<D;d++)c[d]=d<Q?g.gl:d<D-15?g.gt:g.gc;return c};
-function fit(R,g,W,b,rounds){const{D,X}=EYE,sc=dials(g),F=new Float32Array(D);let u=new Float32Array(D).fill(1),lam=1;
-  for(let it=0;it<8;it++){F.fill(0);for(const[i,,w]of R){const o=i*D;let z=0;for(let d=0;d<D;d++)z+=X[o+d]*sc[d]*u[d];z*=w;for(let d=0;d<D;d++)F[d]+=z*X[o+d]*sc[d]}lam=Math.sqrt(F.reduce((s,x)=>s+x*x,0))||1;for(let d=0;d<D;d++)u[d]=F[d]/lam}
-  const L=.3*lam+g.l2,V=W.slice(),VS=new Float32Array(D);let t=1;
-  for(let it=0;it<rounds;it++){F.fill(0);let gb=0;for(let d=0;d<D;d++)VS[d]=V[d]*sc[d];
-    for(const[i,y,w]of R){const o=i*D;let z=b;for(let d=0;d<D;d++)z+=X[o+d]*VS[d];const e=w*(1/(1+Math.exp(-z))-y);gb+=e;for(let d=0;d<D;d++)F[d]+=e*X[o+d]}
-    b-=gb;const t2=(1+Math.sqrt(1+4*t*t))/2;for(let d=0;d<D;d++){const w=V[d]-(F[d]*sc[d]+g.l2*V[d])/L;V[d]=w+(t-1)/t2*(w-W[d]);W[d]=w}t=t2}
-  for(let d=0;d<D;d++)VS[d]=W[d]*sc[d];return[VS,b]}
-// her separate tastes: the centres of groups of loved pics
-function tastes(ids){const{X,D,Q}=EYE,k=Math.min(14,Math.ceil(ids.length/8));if(!k)return[];let C=Array.from({length:k},(_,q)=>X.slice(ids[q*ids.length/k|0]*D,(ids[q*ids.length/k|0])*D+Q));
-  for(let it=0;it<5;it++){const S=C.map(()=>new Float32Array(Q));for(const i of ids){let m=-9,h=0;C.forEach((c,q)=>{let z=0;for(let d=0;d<Q;d++)z+=c[d]*X[i*D+d];if(z>m){m=z;h=q}});for(let d=0;d<Q;d++)S[h][d]+=X[i*D+d]}
-    C=S.map((v,q)=>{const l=Math.sqrt(v.reduce((s,x)=>s+x*x,0));return l?v.map(x=>x/l):C[q]})}return C}
-const closest=(C,i)=>{const{X,D,Q}=EYE;let m=-1;for(const c of C){let z=0;for(let d=0;d<Q;d++)z+=c[d]*X[i*D+d];if(z>m)m=z}return m};
-const linear=(V,i)=>{const{X,D}=EYE;let z=0;for(let d=0;d<D;d++)z+=X[i*D+d]*V[d];return z};
-// add up the parts a way of guessing uses, each brought to the same scale
-function blend(parts,m,ref){const out=new Float32Array(m);for(const[w,a]of parts){if(!w)continue;let mu=0,v=0,c=0;for(let q=ref;q<m;q++){mu+=a[q];c++}mu/=c;for(let q=ref;q<m;q++)v+=(a[q]-mu)**2;const sd=Math.sqrt(v/c)||1;for(let q=0;q<m;q++)out[q]+=w*(a[q]-mu)/sd}return out}
-const fam=i=>EYE.L[i*TL+TL-1]; // how close a pic is to the nearest thing she already loves
+const cos=(a,b)=>{const{X,Q}=EYE;let s=0;a*=Q;b*=Q;for(let d=0;d<Q;d++)s+=X[a+d]*X[b+d];return s};
+const loveRate=a=>a.length?a.filter(s=>s.like).length/a.length:0;
+const fam=i=>EYE.fam[i]; // how close a pic is to the nearest thing she already loves
 // Three ways to find something new. The ones that end in a love get more turns, none is ever dropped.
 const WAYS=['guess','blind','edge'];
 const fresh250=()=>log.filter(s=>s.nu!==undefined&&s.like!==null).slice(-600);
@@ -241,83 +211,37 @@ function newStats(){const a=fresh250(),n=a.filter(s=>s.nu),o=a.filter(s=>!s.nu);
 // new pics per screen of 9: never under 2, more when new things land well
 function newCount(){const x=newStats(),base=[2,3,5][LEVEL];return x.n<40||x.o<40?base:Math.min(6,base+(x.nr>x.or*.7?1:0))}
 function pickWay(edgeToo){const a=fresh250().filter(s=>s.nu);return WAYS.filter(w=>edgeToo||w!=='edge').map(w=>{const h=a.filter(s=>s.way===w),y=h.filter(s=>s.like).length+1,t=h.length+4,m=y/t;return[m+Math.sqrt(m*(1-m)/(t+1))*(Math.random()+Math.random()+Math.random()-1.5)*2+(Math.random()<.12?1:0),w]}).sort((p,q)=>q[0]-p[0])[0][1]}
-const answers=()=>log.filter(s=>s.like!==null).map(s=>({i:ei(s),y:s.like?1:0,w:s.wt||1,t:s.t||0,grid:!!s.wt})).filter(x=>x.i!==undefined);
-const lean=(l,k,c,g,t)=>g.nw?Math.log((l/k+1e-6)/(c/t+1e-6)):0;
-function study(){const{n}=EYE,g=LAB.g;EYE.W??=new Float32Array(EYE.D);const[V,b]=fit(lessons(g,answers()),g,EYE.W,EYE.b||0,60);EYE.b=b;
-  const C=g.ca?tastes([...EYE.loved.map(x=>x[0]),...(g.own?EYE.mine:[])]):[],A=new Float32Array(n),B=new Float32Array(n),K=new Float32Array(n),S=new Float32Array(n);
-  for(let i=0;i<n;i++){A[i]=linear(V,i);let l=0,m=0;for(let q=0;q<TL;q++)l+=EYE.L[i*TL+q];for(let q=0;q<TN;q++)m+=EYE.N[i*TN+q];B[i]=l/TL-g.nope*m/TN;if(g.ca)K[i]=closest(C,i);S[i]=lean(EYE.SL[i],EYE.cl||1,EYE.SN[i],g,EYE.cn||1)}
-  EYE.fin=blend([[g.lr,A],[g.kn,B],[g.ca,K],[g.nw,S]],n,0);EYE.sorted=[...EYE.fin].sort((x,y)=>x-y);const f=Array.from({length:n},(_,i)=>EYE.src[i]===254?2:fam(i)).sort((x,y)=>x-y);EYE.newLine=f[n*.33|0]}
-
-// ---- the lab: every 1000 answers, ten ways of guessing sit an exam made of her own answers. Silent by design.
-// Exam: learn only from older answers, then say which pic she picked out of the same screen. 50% is blind luck.
-const BG=Array.from({length:240},(_,q)=>(q*40503+17)%6000);
-const pause=()=>new Promise(r=>setTimeout(r,8));
-async function exam(g,ans,cuts){const marks=[],news=[];for(const[from,to,F]of cuts){await pause();const past=ans.slice(0,from),test=ans.slice(from,to),ids=[...test.map(x=>x.i),...BG],m=ids.length;
-    const A=new Float32Array(m),B=new Float32Array(m),K=new Float32Array(m),S=new Float32Array(m);
-    if(g.lr){const[V]=fit(lessons(g,past),g,new Float32Array(EYE.D),0,45);for(let q=0;q<m;q++)A[q]=linear(V,ids[q])}
-    await pause();const lv=past.filter(x=>x.y).slice(-260).map(x=>x.i).concat(g.own?EYE.mine:[]),no=past.filter(x=>!x.y).slice(-350).map(x=>x.i),C=g.ca?tastes(lv):[];
-    if(g.kn||g.nw||g.ca)for(let q=0;q<m;q++){const i=ids[q],best=(a,T)=>{const t=new Float32Array(T);let s=0;for(const j of a){const c=j===i?0:cos(i,j);if(g.nw)s+=Math.exp((c-1)/g.tau);if(c>t[0]){t[0]=c;t.sort()}}return[t.reduce((x,y)=>x+y,0)/T,s]};
-      const[l,sl]=best(lv,TL),[d,sn]=best(no,TN);B[q]=l-g.nope*d;S[q]=lean(sl,lv.length||1,sn,g,no.length||1);if(g.ca)K[q]=closest(C,i);if(q%60===59)await pause()}
-    const f=blend([[g.lr,A],[g.kn,B],[g.ca,K],[g.nw,S]],m,test.length);let ok=0,all=0,ok2=0,all2=0;
-    const sets=new Map();test.forEach((x,q)=>{const k=x.grid?'g'+x.t:'s'+(q/10|0);sets.has(k)?sets.get(k).push(q):sets.set(k,[q])});
-    for(const v of sets.values())for(const a of v)if(test[a].y)for(const c of v)if(!test[c].y){const h=f[a]>f[c]?1:f[a]===f[c]?.5:0;if(F&&F[a]){all2++;ok2+=h}else{all++;ok+=h}}
-    if(all)marks.push(ok/all);if(all2>40)news.push(ok2/all2)}
-  const avg=a=>a.reduce((x,y)=>x+y,0)/(a.length||1),o=avg(marks),w=news.length?avg(news):o;return{m:(o+w)/2,o,w}}
-// which exam pics were unlike everything she had loved by then
-async function newness(ans,from,to){const lv=ans.slice(0,from).filter(x=>x.y).slice(-700).map(x=>x.i).concat(EYE.mine),v=[];
-  for(let q=from;q<to;q++){let m=-1;for(const j of lv)if(j!==ans[q].i)m=Math.max(m,cos(ans[q].i,j));v.push(m);if(q%40===39)await pause()}
-  const line=[...v].sort((a,b)=>a-b)[v.length*.35|0];return v.map(x=>x<=line)}
-const tweak=(g,big)=>{const o={...g},ks=Object.keys(RANGE).sort(()=>Math.random()-.5).slice(0,big?7:4);
-  for(const k of ks){const[a,b]=RANGE[k],wide=a>0&&b/a>20;let v=wide?o[k]*Math.exp((Math.random()*2-1)*(big?1.6:.8)):o[k]+(Math.random()*2-1)*(b-a)*(big?.5:.22);o[k]=+Math.min(b,Math.max(a,v)).toFixed(4)}
-  if(!o.lr&&!o.kn&&!o.ca&&!o.nw)o.lr=1;return o};
-let testing=false;
-const loveRate=a=>a.length?a.filter(s=>s.like).length/a.length:0;
-async function lab(){if(testing||!EYE.on)return;const done=log.filter(s=>s.like!==null),n=done.length,last=LAB.hist.at(-1);
-  // normally each 1000 answers; sooner if she suddenly loves far fewer pics than before
-  const since=n-LAB.n,home=a=>{const h=a.filter(s=>!s.nu);return h.length>60?h:a},now=loveRate(home(done.slice(-250))),drop=last&&since>=300&&since<1000&&last.rate>0&&now<last.rate*.65;
-  if(since<1000&&!drop)return;testing=true;
-  try{const ans=answers(),N=ans.length;if(N<400){LAB.n=n;saveLab();return}
-    const cuts=[[.55,.7],[.7,.85],[.85,1]].map(c=>c.map(x=>Math.round(x*N))),rate=loveRate(home(done.slice(-Math.min(1000,Math.max(300,since))))),worse=drop||last&&rate<last.rate*.92;
-    for(const c of cuts)c.push(await newness(ans,c[0],c[1]));const st=newStats();
-    let ten;if(!LAB.top.length)ten=FRESH;
-    // things got worse: half from bold changes, half from other families, instead of polishing the same two
-    else if(worse)ten=[...[0,1,2,3,4].map(q=>tweak((LAB.old||LAB.top)[q%2]||LAB.top[0],true)),...[...FRESH].sort(()=>Math.random()-.5).slice(0,5).map(g=>tweak(g,true))];
-    else ten=[0,1].flatMap(q=>[1,2,3,4,5].map(()=>tweak(LAB.top[q]||LAB.top[0],false)));
-    const res=[];for(const g of ten){const x=await exam(g,ans,cuts);res.push([x.m,g,x])}
-    const was=await exam(LAB.g,ans,cuts),now0=was.m;res.sort((a,b)=>b[0]-a[0]);
-    LAB.old=LAB.top;LAB.top=res.slice(0,2).map(x=>x[1]);
-    // the one in charge keeps the job unless somebody beats it
-    const win=res[0][0]>now0+.002;if(win)LAB.g=res[0][1];else LAB.top=[LAB.g,res[0][1]];
-    LAB.n=n;LAB.hist=[...LAB.hist,{n,rate:+rate.toFixed(3),was:+now0.toFixed(3),best:+res[0][0].toFixed(3),worst:+res.at(-1)[0].toFixed(3),old:+(win?res[0][2]:was).o.toFixed(3),fresh:+(win?res[0][2]:was).w.toFixed(3),newLoved:+st.nr.toFixed(3),newShown:st.n,oldLoved:+st.or.toFixed(3),win,early:!!drop,shake:!!worse}].slice(-40);
-    saveLab();slim();if(win){EYE.W=new Float32Array(EYE.D);EYE.b=0;recall();refocus();show()}
-  }catch(e){console.warn('lab',e)}finally{testing=false}}
 // old passes keep only what learning needs, so thousands of answers fit on the phone
 function slim(){log=log.map((s,q)=>q<log.length-600&&!s.like&&s.img?{id:s.id,c:s.c,k:s.k,b:s.b,h:s.h,like:s.like,...(s.wt?{wt:s.wt}:{}),t:s.t,...(s.nu!==undefined?{nu:s.nu}:{}),...(s.way?{way:s.way}:{})}:s);save()}
 const isNew=e=>{if(e.nu!==undefined)return{};const i=ei(e);return i===undefined?{}:{nu:fam(i)<=EYE.newLine?1:0}};
-const quant=q=>EYE.sorted[Math.floor(q*(EYE.n-1))];
 function take(b,p){b.pins.splice(b.pins.indexOf(p),1);return p}
 function seed(){const a=EYE.loved,all=[...a,...EYE.mine.map(i=>[i,Math.max(.08,.6*Math.exp(-a.length/60))])];let t=Math.random()*all.reduce((s,x)=>s+x[1],0);for(const[i,w]of all)if((t-=w)<=0)return i;return all[0][0]}
-const nearby=()=>[...log.slice(-9),...showing(),...queue].slice(-27).map(ei).filter(i=>i!==undefined);
-// one pic at a time: usually close to one of her tastes, sometimes something she has never been shown the like of
-function see(){const pool=[],blind=[];for(const b of BOARDS)if(b.pins?.length)for(const p of b.pins){const i=ei(p);if(i===undefined)blind.push([b,p]);else if(!EYE.shown.has(i))pool.push([b,p,i])}
+const nearby=()=>[...log.slice(-45),...showing(),...queue].slice(-63).map(ei).filter(i=>i!==undefined);
+const ALIKE=.5,TWIN=.88;
+// one pic at a time: usually close to one of her tastes, sometimes unlike anything she has loved
+function see(){const pool=[],blind=[];for(const b of BOARDS)if(b.pins?.length)for(const p of b.pins){const i=ei(p);if(i===undefined)blind.push([b,p]);else if(!EYE.shown.has(i)&&EYE.twin[i]<TWIN)pool.push([b,p,i])}
   if(blind.length&&(!pool.length||Math.random()<.06)){const[b,p]=any(blind);p.sur=true;return take(b,p)}
-  if(!pool.length)return null;const near=nearby(),same=i=>{let m=0;for(const j of near)m=Math.max(m,cos(i,j));return m};
-  const k=newCount(),wild=since>=Math.round(9/k)-1||since>1&&queue.slice(-8).filter(e=>e.nu).length<2;let best=null,top=-1e9,way;
+  if(!pool.length)return null;
+  const near=nearby(),same=i=>{let m=0;for(const j of near){const c=cos(i,j);if(c>m)m=c}return m},recent=[...log.slice(-9),...showing(),...queue].slice(-18),from={};for(const e of recent)from[e.b]=(from[e.b]||0)+1;
+  const k=newCount(),wild=since>=Math.round(9/k)-1||since>1&&queue.slice(-8).filter(e=>e.nu).length<2;let way,want;
   if(wild){way=pickWay([...showing(),...queue].slice(-8).filter(e=>e.nu).length>=2);const line=pool.map(x=>fam(x[2])).sort((x,y)=>x-y),lo=Math.max(EYE.newLine,line[Math.min(line.length-1,15)]),hi=line[line.length*.6|0];
     // guess: new, and the model still thinks she could love it. blind: new, no opinion. edge: half new, one step from home.
-    for(const x of pool){const i=x[2],f=fam(i);if(way==='edge'?f<=lo||f>hi:f>lo)continue;const v=(way==='blind'?0:EYE.fin[i])-2.5*Math.max(0,same(i)-.4)+Math.random()*(way==='blind'?3:.8);if(v>top){top=v;best=x}}}
-  if(!best){const s=seed();top=-1e9;for(const x of pool){const i=x[2],f=EYE.fin[i];if(f+3<top)continue;const v=f+2.2*cos(i,s)-3*Math.max(0,same(i)-.4)+Math.random()*.4;if(v>top){top=v;best=x}}}
+    want=pool.filter(x=>{const f=fam(x[2]);return way==='edge'?f>lo&&f<=hi:f<=lo}).map(x=>[(way==='blind'?0:EYE.fin[x[2]])+Math.random()*(way==='blind'?3:.8),x])}
+  if(!want?.length){let s=seed();for(let q=0;q<6&&near.some(j=>cos(j,s)>ALIKE);q++)s=seed();want=pool.map(x=>[EYE.fin[x[2]]+2.2*cos(x[2],s)+Math.random()*.4,x])}
+  // best first, stop at the first one that does not look like something recent
+  want=want.map(([v,x])=>[v-.7*(from[x[0].path]||0),x]).sort((a,b)=>b[0]-a[0]);let best=want[0][1],low=9;
+  for(const[,x]of want.slice(0,260)){const m=same(x[2]);if(m<low){low=m;best=x}if(m<ALIKE-.12)break}
   since=wild?0:since+1;const[b,p,i]=best;EYE.shown.add(i);p.sur=wild;p.nu=fam(i)<=EYE.newLine?1:0;if(wild)p.way=way;return take(b,p)}
 // which source to open next: the one holding the most unseen pics she should love
 function bestFeed(fresh){const v=EYE.feeds.map(()=>[]);for(let i=0;i<EYE.n;i++)if(EYE.src[i]<250&&!EYE.shown.has(i))v[EYE.src[i]].push(EYE.fin[i]);
   const m=new Map(EYE.feeds.map((f,q)=>[f,v[q].sort((a,b)=>b-a).slice(0,8).reduce((s,x)=>s+x,0)/8]));
   return fresh.map(b=>[m.get(b.path)??-9,b]).sort((x,y)=>y[0]-x[0])[0][1]}
 function giveBack(e){const b=BOARDS.find(b=>b.path===e.b);if(!b?.pins)return;EYE.shown.delete(ei(e));b.pins.push(e)}
-function refocus(){study();const v=e=>{const i=ei(e);return i===undefined?0:EYE.fin[i]};
+function refocus(){const v=e=>{const i=ei(e);return i===undefined?0:EYE.fin[i]};
   const sur=queue.filter(e=>e.sur),rest=queue.filter(e=>!e.sur).sort((a,b)=>v(b)-v(a));if(rest.length>12)rest.splice(-8).forEach(giveBack);
   const out=[];while(rest.length||sur.length)out.push(...rest.splice(0,sur.length?Math.round(9/newCount())-1:rest.length),...sur.splice(0,1));queue=out}
-async function related(e,n){const s=ei(e);if(s===undefined)return;const pool=[];for(const b of BOARDS)for(const p of b.pins||[]){const i=ei(p);if(i!==undefined&&!EYE.shown.has(i))pool.push([cos(i,s)+.08*EYE.fin[i],b,p,i])}
-  for(const[,b,p,i]of pool.sort((x,y)=>y[0]-x[0]).slice(0,n)){take(b,p);EYE.shown.add(i);if(seen.has(p.id)||seen.has(p.img))continue;seen.add(p.id);seen.add(p.img);p.sur=false;p.nu=fam(i)<=EYE.newLine?1:0;if(await ready(p)){queue.splice(Math.min(queue.length,2),0,p)}}}
+async function related(e,n){const s=ei(e);if(s===undefined)return;const pool=[];for(const b of BOARDS)for(const p of b.pins||[]){const i=ei(p);if(i===undefined||EYE.shown.has(i)||EYE.twin[i]>TWIN)continue;const c=cos(i,s);if(c<.62)pool.push([c+.08*EYE.fin[i],b,p,i])}
+  for(const[,b,p,i]of pool.sort((x,y)=>y[0]-x[0]).slice(0,n)){take(b,p);EYE.shown.add(i);if(seen.has(p.id)||seen.has(p.img))continue;seen.add(p.id);seen.add(p.img);p.sur=false;p.nu=fam(i)<=EYE.newLine?1:0;if(await ready(p)){queue.splice(Math.min(queue.length,12),0,p)}}}
 let loads=1;
 async function loadBoard(){
   const fresh=BOARDS.filter(b=>b.state==='new');if(!fresh.length)return false;
@@ -365,7 +289,8 @@ function choose(){if(EYE.on)return see();let pool=BOARDS.filter(b=>b.pins?.lengt
     b=(k?turn.filter(b=>b.k===k):free).map(b=>[beta('k:'+b.k)+1.3*beta('b:'+b.path)-.25*near.filter(e=>e.b===b.path).length,b]).sort((x,y)=>y[0]-x[0])[0][1];
     p=b.pins.map(p=>[score(p)+Math.random()*.2,p]).sort((x,y)=>y[0]-x[0])[0][1]}
   since=wild?0:since+1;b.pins.splice(b.pins.indexOf(p),1);p.sur=wild;return p}
-const ready=e=>new Promise(ok=>{const i=new Image();const t=setTimeout(()=>ok(false),12000);i.onload=()=>{clearTimeout(t);ok(true)};i.onerror=()=>{clearTimeout(t);ok(false)};i.src=e.img});
+const small=u=>u.replace('/564x/','/236x/');
+const ready=e=>new Promise(ok=>{const i=new Image();const t=setTimeout(()=>ok(false),12000);i.onload=()=>{clearTimeout(t);ok(true)};i.onerror=()=>{clearTimeout(t);ok(false)};i.src=GRID?small(e.img):e.img});
 async function refill(){if(filling)return;filling=true;
   if(!queue.length&&!cur&&BOARDS.length)await Promise.all([1,2,3,4,...(EYE.on?[5,6,7,8]:[])].map(loadBoard));
   if(queue.length>=READY&&BOARDS.some(b=>b.state==='new'&&!b.g&&!(EYE.on&&EYE.feeds.includes(b.path))&&!BOARDS.some(o=>o.c===b.c&&o.state!=='new')))await loadBoard();
@@ -380,7 +305,7 @@ async function refill(){if(filling)return;filling=true;
   }
   filling=false;show()}
 // after each answer: re-order the taste picks, drop the weakest one, and leave surprises alone
-function rethink(){learn();if(EYE.on)return refocus();if(queue.length<6)return;const keep=queue.shift(),sur=queue.filter(e=>e.sur);
+function rethink(){if(EYE.on)return;learn();if(queue.length<6)return;const keep=queue.shift(),sur=queue.filter(e=>e.sur);
   const rest=queue.filter(e=>!e.sur).map(e=>[score(e)+Math.random()*.2,e]).sort((a,b)=>b[0]-a[0]).map(r=>r[1]);
   const out=[keep];while(rest.length||sur.length){const l=out.at(-1),gap=out.length-1-out.findLastIndex(e=>e.sur);
     if(sur.length&&(!rest.length||gap>=2))out.push(sur.shift());
@@ -392,7 +317,7 @@ function rethink(){learn();if(EYE.on)return refocus();if(queue.length<6)return;c
 function spread(){if(EYE.on)return;const prev=(next||cur)?.pin?.k[0];const a=queue;let l=prev;
   for(let i=0;i<a.length;i++){if(a[i].k[0]===l){const j=a.findIndex((e,x)=>x>i&&e.k[0]!==l);if(j>0)a.splice(i,0,...a.splice(j,1))}l=a[i].k[0]}}
 
-async function follow(e){if(EYE.on){await related(e,2);return show()}const b=BOARDS.find(b=>b.path===e.b);if(!b?.pins?.length)return;
+async function follow(e){if(EYE.on){await related(e,1);return show()}const b=BOARDS.find(b=>b.path===e.b);if(!b?.pins?.length)return;
   const got=b.pins.map(p=>[score(p)+(p.h===e.h?.3:0)+Math.random()*.1,p]).sort((x,y)=>y[0]-x[0]).slice(0,2).map(x=>x[1]);
   for(const[i,p]of got.entries()){b.pins.splice(b.pins.indexOf(p),1);if(seen.has(p.id))continue;seen.add(p.id);p.sur=false;p.more=true;if(await ready(p))queue.splice(1+i*3,0,p)}
   spread();
@@ -411,14 +336,14 @@ function showGrid(){
   if(EYE.on){const has=()=>queue.slice(0,9).filter(e=>e.nu).length;while(has()<2){const j=queue.findIndex((e,i)=>i>8&&e.nu);if(j<0)break;let i=8;while(i>=0&&(queue[i].nu||queue[i].way))i--;if(i<0)i=8;[queue[i],queue[j]]=[queue[j],queue[i]]}
     const top=queue.splice(0,9).sort(()=>Math.random()-.5);queue.unshift(...top)}
   grid=queue.splice(0,9);picks=grid.map(()=>0);
-  deck.innerHTML='<div id="grid">'+grid.map((e,i)=>`<button data-i="${i}" data-s="0" aria-label="Picture ${i+1}"><img alt="" src="${esc(e.img)}"><b></b></button>`).join('')+'</div>';
+  deck.innerHTML='<div id="grid">'+grid.map((e,i)=>`<button data-i="${i}" data-s="0" aria-label="Picture ${i+1}"><img alt="" decoding="async" src="${esc(small(e.img))}"><b></b></button>`).join('')+'</div>';
   deck.querySelectorAll('#grid button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;picks[i]=(picks[i]+1)%3;b.dataset.s=picks[i];b.querySelector('b').textContent=picks[i]===2?'Obsessed':'Love';b.setAttribute('aria-pressed',picks[i]>0)})}
 function nextGrid(){if(!grid.length)return;const t=Date.now(),done=grid,p=picks,any=p.some(Boolean);grid=[];
   // nothing picked at all is a clear no; otherwise the rest just lost to something better
   done.forEach((e,i)=>log.push({...e,...isNew(e),like:p[i]>0,wt:p[i]===2?2:p[i]?1:any?.5:.8,t}));save();
-  if(EYE.on)done.forEach((e,i)=>{const v=ei(e);if(v===undefined)return;if(p[i]){note(v,true);EYE.loved.push([v,p[i]===2?2.2:1.3])}else note(v,false)});if(EYE.on)for(const x of EYE.loved)x[1]=Math.max(.35,x[1]*.985);
+  if(EYE.on)done.forEach((e,i)=>{const v=ei(e);if(v===undefined)return;if(p[i]){EYE.loved.push([v,p[i]===2?2.2:1.3])}});if(EYE.on)EYE.w.postMessage({add:log.slice(-done.length).map(short)});if(EYE.on)for(const x of EYE.loved)x[1]=Math.max(.35,x[1]*.985);
   const L=done.map((e,i)=>[p[i],e]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
-  rethink();if(!EYE.on)L.forEach(follow2);L.slice(0,2).forEach(follow);showGrid();refill();setTimeout(lab,1500)}
+  rethink();if(!EYE.on)L.forEach(follow2);L.slice(0,1).forEach(follow);showGrid();refill();}
 function setMode(g){GRID=g;try{localStorage.setItem('taste-swipe-mode',g?'grid':'swipe')}catch{}
   queue.unshift(...showing());grid=[];cur=next=null;deck.innerHTML='';document.body.classList.toggle('g',g);$('mode').textContent=g?'Swipe':'Pick 9';show()}
 function show(){if(GRID)return showGrid();
@@ -430,11 +355,11 @@ function show(){if(GRID)return showGrid();
   if(cur&&!next&&queue.length){next=make(queue.shift());next.style.zIndex=1;deck.append(next)}
   if(!cur)deck.insertAdjacentHTML('beforeend',`<div class="card end"><h2>${over?'No more pins right now':'Loading pins'}</h2><p>${over?'Either you have seen them all or Pinterest is not answering. Reload to try again.':'The first ones take a few seconds.'}</p></div>`)}
 function answer(like){if(!cur||busy)return;busy=true;const c=cur,{img,...e}=c.pin;
-  log.push({...e,...isNew(e),img,like,t:Date.now()});save();if(EYE.on){const v=ei(e);if(v!==undefined&&like!==null){note(v,like);if(like)EYE.loved.push([v,1.3])}}
+  log.push({...e,...isNew(e),img,like,t:Date.now()});save();if(EYE.on){const v=ei(e);if(v!==undefined&&like!==null){if(like)EYE.loved.push([v,1.3])}EYE.w.postMessage({add:[short(log.at(-1))]})}
   c.style.transition='transform .22s,opacity .22s';
   c.style.transform=`translate(${like===null?0:like?600:-600}px,${like===null?-700:40}px) rotate(${like?18:-18}deg)`;c.style.opacity=0;
   cur=null;setTimeout(()=>{c.remove();busy=false},230);rethink();if(like&&!EYE.on)follow2(e);
-  if(like&&(e.sur||log.filter(x=>x.k?.[0]===e.k[0]).length<=4))follow(e);show();refill();setTimeout(lab,1500)}
+  if(like&&(e.sur||log.filter(x=>x.k?.[0]===e.k[0]).length<=4))follow(e);show();refill();}
 function drag(c){const h=c.querySelector('.hit'),[y,n]=c.querySelectorAll('.stamp');let x0=null,dx=0;
   h.onpointerdown=e=>{if(c!==cur)return;x0=e.clientX;dx=0;h.setPointerCapture(e.pointerId);c.style.transition=''};
   h.onpointermove=e=>{if(x0===null)return;dx=e.clientX-x0;c.style.transform=`translateX(${dx}px) rotate(${dx/22}deg)`;
@@ -442,8 +367,8 @@ function drag(c){const h=c.querySelector('.hit'),[y,n]=c.querySelectorAll('.stam
   h.onpointerup=h.onpointercancel=e=>{if(x0===null)return;x0=null;
     if(e.type==='pointerup'&&Math.abs(dx)>80)return answer(dx>0);
     c.style.transition='transform .2s';c.style.transform='';y.style.opacity=n.style.opacity=0}}
-function undoGrid(){const t=log.at(-1)?.t;if(!t||!log.at(-1).img)return;const back=log.filter(x=>x.t===t);log=log.filter(x=>x.t!==t);save();learn();if(EYE.on)recall();queue.unshift(...back.map(({like,wt,t,...e})=>e),...grid);grid=[];deck.innerHTML='';showGrid()}
-function undo(){if(GRID)return undoGrid();if(busy||!log.at(-1)?.img)return;const e=log.pop();save();learn();if(EYE.on)recall();
+function undoGrid(){const t=log.at(-1)?.t;if(!t||!log.at(-1).img)return;const back=log.filter(x=>x.t===t);log=log.filter(x=>x.t!==t);save();learn();if(EYE.on)tellAll();queue.unshift(...back.map(({like,wt,t,...e})=>e),...grid);grid=[];deck.innerHTML='';showGrid()}
+function undo(){if(GRID)return undoGrid();if(busy||!log.at(-1)?.img)return;const e=log.pop();save();learn();if(EYE.on)tellAll();
   if(next){queue.unshift(next.pin);next.remove();next=null}if(cur){queue.unshift(cur.pin);cur.remove();cur=null}
   queue.unshift(e);show()}
 function results(){learn();const L=log.filter(s=>s.like),N=log.filter(s=>s.like===false);
@@ -456,7 +381,7 @@ function results(){learn();const L=log.filter(s=>s.like),N=log.filter(s=>s.like=
   <h2>For Claudia</h2><button id="copy">Copy my taste</button>`;
   document.querySelectorAll('.lv').forEach(b=>b.onclick=()=>{LEVEL=+b.dataset.l;try{localStorage.setItem('taste-swipe-level',LEVEL)}catch{}results()});
   $('copy').onclick=async ev=>{const sum=p=>Object.fromEntries(Object.entries(M).filter(([k])=>k.startsWith(p)).map(([k,x])=>[k.slice(2),[+x.y.toFixed(1),+x.n.toFixed(1)]]));
-    const t=JSON.stringify({liked:L.map(s=>s.id),nope:N.length,lab:LAB.hist,way:LAB.g,categories:sum('c:'),styles:sum('k:'),colours:sum('h:'),last:log.slice(-400).filter(s=>s.like!==null).map(s=>(s.like?'+':'-')+s.id).join(' '),boards:sum('b:'),guesses:GUESSES.map(g=>[g.t,...verdict(g)])});
+    const t=JSON.stringify({liked:L.map(s=>s.id),nope:N.length,lab:LAB?.hist,way:LAB?.g,categories:sum('c:'),styles:sum('k:'),colours:sum('h:'),last:log.slice(-400).filter(s=>s.like!==null).map(s=>(s.like?'+':'-')+s.id).join(' '),boards:sum('b:'),guesses:GUESSES.map(g=>[g.t,...verdict(g)])});
     try{await navigator.clipboard.writeText(t);ev.target.textContent='Copied'}catch{ev.target.textContent='Copy failed'}}}
 $('yes').onclick=()=>answer(true);$('no').onclick=()=>answer(false);$('skip').onclick=()=>answer(null);$('undo').onclick=undo;$('nextg').onclick=nextGrid;$('mode').onclick=()=>setMode(!GRID);document.body.classList.toggle('g',GRID);$('mode').textContent=GRID?'Swipe':'Pick 9';
 $('tog').onclick=()=>{const r=document.body.classList.toggle('res');$('tog').textContent=r?'Swipe':'Results';if(r)results()};
