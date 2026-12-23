@@ -8,6 +8,12 @@ window.lookCb=async r=>{const pins=r?.data?.pins||[];document.getElementById('s'
   for(const p of pins){const u=p.images?.['564x']?.url;if(!u?.startsWith('https://i.pinimg.com/'))continue;const i=new Image();i.src=u.replace('/564x/','/236x/');i.alt=(p.description||'').slice(0,80);document.getElementById('g').append(i)}
   if(q.get('ai'))test(pins.slice(0,4).map(p=>p.images['564x'].url.replace('/564x/','/236x/')))};
 if(/^(users\/[\w-]+|boards\/[\w-]+\/[^\/?#]+)$/.test(path)){const s=document.createElement('script');s.src='https://widgets.pinterest.com/v3/pidgets/'+path+'/pins/?callback=lookCb';document.head.append(s)}
+// ?from=0&n=14 : one row per board in boards.txt, to judge the sources by eye
+if(q.has('from'))(async()=>{const L=(await(await fetch('boards.txt?t='+Date.now())).text()).split('\n').filter(l=>l&&l[0]!=='#').map(l=>l.split('|')),f=+q.get('from'),g=document.getElementById('g');
+  g.style.cssText='display:block';document.getElementById('s').textContent=L.length+' boards';
+  for(const[i,l]of L.slice(f,f+(+q.get('n')||14)).entries()){const r=document.createElement('div');r.style.cssText='display:flex;gap:3px;height:66px;margin-bottom:2px;overflow:hidden';const t=document.createElement('b');t.style.cssText='width:130px;flex:none;font-size:12px;word-break:break-all';t.textContent=(f+i)+' '+l[2];r.append(t);g.append(r);
+    await new Promise(d=>{const n='lk'+i;window[n]=x=>{for(const p of(x?.data?.pins||[]).slice(0,34)){const u=p.images?.['236x']?.url;if(!u?.startsWith('https://i.pinimg.com/'))continue;const m=new Image();m.src=u;m.style.cssText='width:auto;height:66px;flex:none';r.append(m)}d()};const c=document.createElement('script');c.onerror=d;setTimeout(d,8000);c.src='https://widgets.pinterest.com/v3/pidgets/boards/'+l[2].trim()+'/pins/?callback='+n;document.head.append(c)})}
+  document.getElementById('s').textContent+=' done'})();
 async function test(urls){const o=document.getElementById('s'),t0=performance.now(),log=m=>o.textContent+=' | '+m+' '+Math.round(performance.now()-t0)+'ms';
   try{const blob=await(await fetch(urls[0],{mode:'cors'})).blob();log('image readable '+blob.size)}catch(e){log('image NOT readable: '+e.message)}
   try{const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6');log('library');
