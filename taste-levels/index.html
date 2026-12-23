@@ -28,13 +28,14 @@ h1{font-size:38px;line-height:1;letter-spacing:-.03em}h2{font-size:25px;line-hei
 .win{display:grid;gap:12px;grid-template-columns:repeat(2,1fr)}.win>div>p{font-size:15px;padding:6px 2px 0}.win>div:first-child{grid-column:1/-1}
 #poster{position:relative;aspect-ratio:4/5;overflow:hidden;border-radius:12px;margin:26px 0 8px}#poster .m{position:absolute;background:none;width:78%;aspect-ratio:1;left:11%;top:21%}
 #poster .a,#poster .h{position:absolute;left:6%;right:6%;line-height:1;white-space:nowrap}#poster .a{top:5%}#poster .h{bottom:5%;text-align:right}
+.more{grid-column:1/-1;min-height:58px;border:2px solid var(--ink);border-radius:14px;font-size:19px;width:100%;margin-top:6px}.nw{font-size:14px;background:var(--hit);color:#fff;border-radius:6px;padding:3px 7px;margin-left:8px;vertical-align:middle}
 .wait{grid-column:1/-1;padding:40px 0;text-align:center}a{color:inherit}
 @media(prefers-reduced-motion:reduce){.t{transition:none}}
 </style></head><body>
 <main id="home"></main>
 <main id="play"><div class="top"><button id="exit">All levels</button><div class="steps" id="steps" aria-hidden="true"></div></div><h2 id="ask"></h2><div id="g"></div></main>
 <div id="bar"><button id="next">Next</button></div>
-<script src="data.js?v=2"></script>
+<script src="data.js?v=3"></script><script src="../taste-swipe/send.js"></script>
 <script>
 {const $=i=>document.getElementById(i),KEY='taste-levels-v1',esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let S={lv:{},g:[]};try{S=JSON.parse(localStorage.getItem(KEY))||S}catch{}
@@ -53,7 +54,7 @@ const pairs=(a,b)=>{const A=a.split('+'),B=b.split('+');return A.length<2||B.len
 const worth=(lv,x,sim)=>{const l=L(lv);if(!l.seen)return 0;const top=(a,k)=>{const v=a.map(y=>sim(x,y)).sort((p,q)=>q-p).slice(0,k);return v.length?v.reduce((s,z)=>s+z,0)/v.length:0},no=l.seen.filter(y=>!l.pick.includes(y));return top(l.pick,2)+.8*top(l.best||[],1)-.6*top(no,3)};
 // ---------- what the swipe game already knows, read on this phone only
 let KN=null;const vk=t=>{let h=2166136261;for(const k of t)h=Math.imul(h^k.charCodeAt(0),16777619)>>>0;return h&0x3fffffff};
-async function know(){try{const log=JSON.parse(localStorage.getItem('taste-swipe-v1'))||[];if(log.length<40)return;const[j,b]=await Promise.all([fetch('../taste-swipe/eyes.json').then(r=>r.json()),fetch('../taste-swipe/eyes.bin?v=2').then(r=>r.arrayBuffer())]);
+async function know(){try{const log=JSON.parse(localStorage.getItem('taste-swipe-v1'))||[];if(log.length<40)return;const[j,b]=await Promise.all([fetch('../taste-swipe/eyes.json').then(r=>r.json()),fetch('../taste-swipe/eyes.bin?v=3').then(r=>r.arrayBuffer())]);
   const D=j.d,z=D+5,dv=new DataView(b),i8=new Int8Array(b),ix=new Map();for(let i=0;i<b.byteLength/z|0;i++)ix.set(dv.getUint32(i*z,true),i);
   const Y=new Float32Array(D),N=new Float32Array(D);let y=0,n=0;for(const s of log){const i=ix.get(vk(s.id));if(i===undefined||s.like===null)continue;const w=s.like?(s.wt===2?2:1):1,T=s.like?Y:N;s.like?y+=w:n+=w;for(let d=0;d<D;d++)T[d]+=w*i8[i*z+5+d]}
   if(y<10||n<10)return;const W=Y.map((v,d)=>v/y-N[d]/n);const l=Math.hypot(...W);KN={vec:id=>{const i=ix.get(vk(id));if(i===undefined)return 0;let s=0,q=0;for(let d=0;d<D;d++){const v=i8[i*z+5+d];s+=v*W[d];q+=v*v}return 2*s/l/Math.sqrt(q)},col:h=>W[D-15+bin(h)]/8}}catch{}}
@@ -80,7 +81,7 @@ const T={
  mat:m=>mat(m,m),mix:m=>mat(...m.split('+')),pal:p=>palette(p),
  fmix:m=>{const[a,b,h]=m.split('+');return`<div class="in f fx">${fitS('Good Noise',a,.84,.3)}<span class="s" style="${font(b)};font-size:${big?21:15}px">Thursday, till late.<br>Bring a friend, 23:00</span><span class="h" dir="rtl" style="width:100%">${/^T/.test(h)?'':fitS('רעש טוב',h,.66,.26,'display:inline-block')}</span></div>`}};
 let big=false;
-const nameOf=(lv,x)=>lv.kind==='colour'?KIT.cname[x]||'Your own shade':lv.kind==='pal'?KIT.pname[x]||'Mixed from your colours':lv.kind==='mix'||lv.kind==='mat'?[...new Set(x.split('+'))].map(k=>k[0].toUpperCase()+k.slice(1)).join(' and '):lv.kind==='fmix'?x.split('+').map(k=>KIT.fname[k]).join(', '):KIT.fname[x]||KIT.pin[x]||'';
+const nameOf=(lv,x)=>lv.kind==='colour'?KIT.cname[x]||nearName(x):lv.kind==='pal'?KIT.pname[x]||'Mixed from your colours':lv.kind==='mix'||lv.kind==='mat'?[...new Set(x.split('+'))].map(k=>k[0].toUpperCase()+k.slice(1)).join(' and '):lv.kind==='fmix'?x.split('+').map(k=>KIT.fname[k]).join(', '):KIT.fname[x]||KIT.pin[x]||'';
 // ---------- mixes built from what she chose, not only from my list
 const uniq=a=>[...new Set(a)],far=(x,a,sim)=>a.filter(y=>y!==x).sort((p,q)=>sim(x,p)-sim(x,q));
 function myPalettes(){const B=best('colours').length?best('colours'):picks('colours').slice(0,5),out=[];if(!B.length)return out;
@@ -96,9 +97,10 @@ function myMats(){const B=best('materials').length?best('materials'):picks('mate
 const inter=(mine,list)=>{const o=[];for(let i=0;i<Math.max(mine.length,list.length);i++){if(list[i])o.push(list[i]);if(mine[i])o.push(mine[i])}return uniq(o)};
 // ---------- the levels
 const LV=[
- {id:'colours',t:'Colours',ask:'Tap every colour you like',kind:'colour',cols:3,per:12,pages:4,pool:()=>KIT.col,sim:cs,prior:h=>KN?KN.col(h):0,grow:1},
- {id:'fonts',t:'Fonts',ask:'Tap every font you like',kind:'font',cols:2,per:10,pages:4,ar:1.25,pool:()=>KIT.en,sim:vs},
- {id:'hebrew',t:'Hebrew fonts',ask:'Now in Hebrew',kind:'font',cols:2,per:10,pages:4,ar:1.25,pool:()=>KIT.he,sim:vs},
+ {id:'colours',t:'Colours',ask:'Tap every colour you like',kind:'colour',cols:4,per:20,pages:5,pool:()=>KIT.col,sim:cs,prior:h=>KN?KN.col(h):0,grow:1},
+ {id:'fonts',t:'Fonts',ask:'Tap every font you like',kind:'font',cols:2,per:12,pages:4,ar:1.25,pool:()=>KIT.en,sim:vs},
+ {id:'hebrew',t:'Hebrew fonts',ask:'Now in Hebrew',kind:'font',cols:2,per:12,pages:5,ar:1.25,pool:()=>KIT.he,sim:vs},
+ {id:'lettering',t:'Hebrew in the wild',ask:'Real posters, signs and logos. Look at the letters.',kind:'pin',cols:3,per:12,pages:5,pool:()=>KIT.let,sim:vs,prior:i=>KN?KN.vec(i):0},
  {id:'angles',t:'Angles',ask:'Look at where the camera is, not who is in it',kind:'pin',cols:3,per:9,pages:3,ar:.8,pool:()=>KIT.ang,sim:vs,prior:i=>KN?KN.vec(i):0},
  {id:'materials',t:'Textures and materials',ask:'Same shape every time. Which ones do you want to touch?',kind:'mat',cols:3,per:9,pages:4,pool:()=>KIT.mat,sim:vs,prior:m=>KN?KN.vec('m:'+m):0},
  {id:'palettes',t:'Colour palettes',ask:'Which colours belong together?',kind:'pal',cols:2,per:8,pages:4,pool:()=>inter(myPalettes(),KIT.pal),sim:ps,prior:p=>p.split('-').reduce((s,c)=>s+worth('colours',c,cs),0)/5},
@@ -109,12 +111,17 @@ const MAX=5;
 let lv=null,run=null; // run: {seen,pick,page,shown,stage}
 function rate(l,x,r){const top=(a,k)=>{const v=a.map(y=>l.sim(x,y)).sort((p,q)=>q-p).slice(0,k);return v.length?v.reduce((s,z)=>s+z,0)/v.length:0};const no=r.seen.filter(y=>!r.pick.includes(y));return(r.pick.length?1.3*top(r.pick,3)-.8*top(no,4):0)+(l.prior?l.prior(x)*(r.pick.length?.6:1):0)}
 const mixUp=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const dist=(p,q)=>{const a=lab(p),b=lab(q);return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])};
+function shades(r){const out=[],all=[...r.seen],P=mixUp([...r.pick]);const V=[[.05,1.25,0],[-.09,1,0],[.12,.6,0],[0,.55,0],[0,1.1,.3],[0,1.1,-.3],[-.18,.8,0],[-.04,1.3,0],[.03,1,.55],[.03,1,-.55]];
+  for(const[dl,ch,t]of V)for(const p of P){const[l,a,b]=lab(p),c=Math.cos(t),s=Math.sin(t),h=hex(Math.min(.97,Math.max(.14,l+dl)),(a*c-b*s)*ch,(a*s+b*c)*ch);if(Math.min(...all.map(x=>dist(x,h)))>.045){out.push(h);all.push(h)}}return out}
+const nearName=h=>{const k=Object.keys(KIT.cname).sort((a,b)=>dist(a,h)-dist(b,h))[0];return'Close to '+KIT.cname[k].toLowerCase()};
+const last=()=>lv.pages+(run?.extra||0),left=l=>{const s=new Set(L(l.id).seen||run?.seen||[]);return l.pool().filter(x=>!s.has(x)).length};
 function deal(l,r){let left=(r.pool||=l.pool()).filter(x=>!r.seen.includes(x)&&(l.kind!=='pin'||IMG[x]));
   if(r.page<2)return left.slice(0,l.per); // two pages chosen by hand to jump between moods
-  if(l.grow&&r.page===l.pages-1&&r.pick.length){ // last colour page: shades next to hers that are not in any list
-    const n=[];for(const h of mixUp([...r.pick]).slice(0,7)){const[a,b,c]=lab(h),k=Math.random()<.5;n.push(k?hex(Math.max(.2,a-.1),b*.8,c*.8):hex(Math.min(.95,a+.06),b*1.2,c*1.2))}left=uniq([...n,...left])}
+  const out=[];if(l.grow&&r.page>=3&&r.pick.length){const S0=shades(r);while(out.length<14&&S0.length)out.push(S0.shift());left=left.filter(x=>!out.includes(x))}
+  if(r.fresh){r.fresh=0;return left.slice(0,l.per)} // came back for more: first the things added since
   // about two thirds are guesses, the rest is unlike anything on the way here
-  const s=left.map(x=>[rate(l,x,r),x]).sort((a,b)=>b[0]-a[0]),out=[],want=Math.ceil(l.per*.62);
+  const s=left.map(x=>[rate(l,x,r),x]).sort((a,b)=>b[0]-a[0]),want=Math.ceil(l.per*.62);
   while(out.length<want&&s.length){let b=0,t=-9;for(let i=0;i<Math.min(s.length,14);i++){const v=s[i][0]-.7*Math.max(0,...out.map(y=>l.sim(s[i][1],y)));if(v>t){t=v;b=i}}out.push(s.splice(b,1)[0][1])}
   const rest=s.map(x=>x[1]);while(out.length<l.per&&rest.length){const o=rest.map((x,i)=>[Math.max(...[...r.seen,...out].map(y=>l.sim(x,y))),i]).sort((a,b)=>a[0]-b[0])[0][1];out.push(rest.splice(o,1)[0])}
   return mixUp(out)}
@@ -126,27 +133,28 @@ function tiles(items,on,max){$('g').style.gridTemplateColumns=`repeat(${big&&lv.
   $('g').querySelectorAll('img').forEach(m=>m.onerror=()=>{const b=m.closest('.t');if(b&&lv.kind==='pin'){run.dead??=[];run.dead.push(items[+b.dataset.i]);b.remove()}});refit();scrollTo(0,0)}
 function label(on,max){const b=$('next');if(max){b.disabled=!on.size;b.textContent=on.size?`Keep ${on.size===1?'this one':'these '+on.size}`:'Pick your best'}else{b.disabled=false;b.textContent=on.size?`Next, ${on.size} picked`:'None of these'}}
 let on=new Set,items=[];
-async function open(id){lv=LV.find(l=>l.id===id);document.body.classList.add('p');const o=L(id);if(o.best)return winners();run=o.run||{seen:[],pick:[],page:0,stage:'many'};$('next').disabled=true;$('g').innerHTML='<div class="wait">Getting things ready</div>';$('ask').textContent=lv.t;$('steps').innerHTML='';
+async function open(id){lv=LV.find(l=>l.id===id);document.body.classList.add('p');const o=L(id);if(o.best&&!o.run)return winners();run=o.run||{seen:[],pick:[],page:0,stage:'many'};$('next').disabled=true;$('g').innerHTML='<div class="wait">Getting things ready</div>';$('ask').textContent=lv.t;$('steps').innerHTML='';
   if(lv.kind==='pin'){await pins(lv.pool());if(!lv.pool().some(i=>IMG[i])){$('g').innerHTML='<div class="wait">Pinterest is not answering. Try this level again in a minute.</div>';$('next').textContent='Next';return}}
   if(lv.id!==id)return;show()}
 function show(){if(run.stage==='best')return finals();big=false;items=run.shown?.length?run.shown:deal(lv,run);if(!items.length)return finals();
   run.shown=items;if(run.page>0||(lv.prior&&(KN||['palettes','fontmix','matmix'].includes(lv.id)))){run.guess={};for(const x of items)run.guess[x]=rate(lv,x,run)}else run.guess=null;
-  keep();on=new Set;$('ask').textContent=lv.ask;$('steps').innerHTML=Array.from({length:lv.pages+1},(_,i)=>`<b class="${i<=run.page?'on':''}"></b>`).join('');tiles(items,on);label(on)}
-const keep=()=>{const{pool,...r}=run;S.lv[lv.id]={...S.lv[lv.id],run:pool&&!['colours','fonts','hebrew','angles','materials','media'].includes(lv.id)?run:r};save()};
-function finals(){big=true;run.stage='best';run.shown=null;keep();items=run.pick;on=new Set;$('steps').innerHTML=Array.from({length:lv.pages+1},()=>'<b class="on"></b>').join('');
+  keep();on=new Set;$('ask').textContent=lv.ask;$('steps').innerHTML=Array.from({length:last()+1},(_,i)=>`<b class="${i<=run.page?'on':''}"></b>`).join('');tiles(items,on);label(on)}
+const keep=()=>{const{pool,...r}=run;S.lv[lv.id]={...S.lv[lv.id],run:pool&&!['colours','fonts','hebrew','angles','materials','media','lettering'].includes(lv.id)?run:r};save()};
+function finals(){big=true;run.stage='best';run.shown=null;keep();items=run.pick;on=new Set;$('steps').innerHTML=Array.from({length:last()+1},()=>'<b class="on"></b>').join('');
   if(!items.length){$('ask').textContent='Nothing you liked? Then I showed you the wrong things.';$('g').innerHTML='';$('next').disabled=false;$('next').textContent='Try this level again';return}
-  const m=Math.min(MAX,Math.max(1,Math.ceil(items.length/2)));run.max=m;$('ask').textContent=items.length===1?'Only one? Then it must be good.':`These are yours. Keep only the best${m>1?', up to '+m:''}.`;tiles(items,on,m);label(on,m)}
+  const m=Math.min(MAX,Math.max(1,Math.ceil(items.length/2)));run.max=m;$('ask').textContent=items.length===1?'Only one? Then it must be good.':`These are yours. Keep only the best${m>1?', up to '+m:''}.`;tiles(items,on,m);label(on,m);moreBtn(()=>{run.extra=(run.extra||0)+2;run.stage='many';show()})}
+function moreBtn(f){if(!lv.grow&&left(lv)<4)return;const b=document.createElement('button');b.className='more';b.textContent='Show me more first';if(!run)b.textContent='Show me more';b.onclick=f;$('g').append(b)}
 $('next').onclick=()=>{if(!run)return next();if(run.stage==='best'){if(!run.pick.length){run=null;S.lv[lv.id]={};save();return open(lv.id)}
     S.lv[lv.id]={seen:run.seen,pick:run.pick,best:[...on],t:Date.now()};save();run=null;return winners()}
-  const page=items.filter(x=>!run.dead?.includes(x));mark(lv,run,page,on);run.seen.push(...page);run.pick.push(...page.filter(x=>on.has(x)));run.page++;run.shown=null;if(run.page>=lv.pages)run.stage='best';show()};
+  const page=items.filter(x=>!run.dead?.includes(x));mark(lv,run,page,on);run.seen.push(...page);run.pick.push(...page.filter(x=>on.has(x)));run.page++;run.shown=null;if(run.page>=last())run.stage='best';show()};
 function next(){const n=LV.find(l=>!L(l.id).best);n?open(n.id):home()}
 async function winners(){run=null;big=true;const b=best(lv.id);if(lv.kind==='pin')await pins(b);$('steps').innerHTML='';$('ask').textContent='Your '+lv.t.toLowerCase();$('g').style.gridTemplateColumns='1fr';
   $('g').innerHTML=`<div class="win">${b.map((x,i)=>`<div><div class="t" style="--ar:${i?lv.ar||1:Math.max(1.3,lv.ar||1)}">${T[lv.kind](x)}</div><p>${esc(nameOf(lv,x))}</p></div>`).join('')}</div><p style="padding:18px 0"><button id="again" style="text-decoration:underline;min-height:44px">Play this level again</button></p>`;
-  $('again').onclick=()=>{S.lv[lv.id]={};save();open(lv.id)};const n=LV.find(l=>!L(l.id).best);$('next').disabled=false;$('next').textContent=n?'Next level: '+n.t:'See it all together';refit();scrollTo(0,0)}
+  moreBtn(()=>{const o=L(lv.id);S.lv[lv.id]={...o,run:{seen:[...o.seen],pick:[...o.pick],page:lv.pages,extra:2,fresh:1,stage:'many'}};save();open(lv.id)});$('again').onclick=()=>{S.lv[lv.id]={};save();open(lv.id)};const n=LV.find(l=>!L(l.id).best);$('next').disabled=false;$('next').textContent=n?'Next level: '+n.t:'See it all together';refit();scrollTo(0,0)}
 function poster(){const p=(best('palettes')[0]||'').split('-'),f=(best('fontmix')[0]||'').split('+'),m=best('matmix')[0]||best('materials')[0];if(p.length<5||f.length<3||!m)return'';const c=lab(p[0])[0]>.6?'#121212':'#F6F1E7',near=p.slice(1).map(x=>[Math.abs(lab(x)[0]-lab(p[0])[0]),x]).sort((a,b)=>b[0]-a[0])[0],ink=near[0]>.35?'#'+near[1]:c,[a,b]=m.split('+');
   return`<div id="poster" style="background:#${p[0]};color:${ink}"><svg viewBox="0 0 80 100" style="position:absolute;inset:0" aria-hidden="true"><circle cx="40" cy="51" r="34" fill="#${p[1]}"/><path d="M0 77h80v23H0z" fill="#${p[2]}" opacity="${Math.abs(lab(p[2])[0]-lab(ink.slice(1))[0])>.3?1:0}"/></svg><div class="a">${fitS('Good Noise',f[0],.88,.2)}</div>${mat(a,b||a)}<div class="h" dir="rtl">${fitS('רעש טוב',f[2],.6,.16)}</div></div><p>Your best palette, fonts and materials in one place.</p>`}
 function home(){run=null;big=false;document.body.classList.remove('p');const n=LV.find(l=>!L(l.id).best);
-  $('home').innerHTML=`<h1>Taste levels</h1><p>${n?'First pick a lot. Then keep only the best. Later levels are mixed from what you kept.':'All nine levels done. This is what you kept.'}</p>`+LV.map((l,i)=>`<button class="lv${l===n?' now':''}" data-l="${l.id}"><i>${i+1}</i><span>${l.t}</span><span class="mini">${l.kind==='pin'||l.kind==='fmix'?'':best(l.id).slice(0,3).map(x=>`<span class="t" style="width:38px">${T[l.kind](x)}</span>`).join('')}</span></button>`).join('')+poster()+'<p><a href="../taste-swipe/">Taste swipe</a></p>';
+  $('home').innerHTML=`<h1>Taste levels</h1><p>${n?'First pick a lot. Then keep only the best. Later levels are mixed from what you kept.':'All levels done. This is what you kept.'}</p>`+LV.map((l,i)=>`<button class="lv${l===n?' now':''}" data-l="${l.id}"><i>${i+1}</i><span>${l.t}${best(l.id).length&&['colours','fonts','hebrew'].includes(l.id)&&l.pool().slice(0,30).filter(x=>!L(l.id).seen.includes(x)).length>7?'<b class="nw">New inside</b>':''}</span><span class="mini">${l.kind==='pin'||l.kind==='fmix'?'':best(l.id).slice(0,3).map(x=>`<span class="t" style="width:38px">${T[l.kind](x)}</span>`).join('')}</span></button>`).join('')+poster()+'<button class="more" id="send">Send to Claudia</button><p>All your answers from both games, in one file. Pick Claude in the menu that opens.</p><p><a href="../taste-swipe/">Taste swipe</a></p>';$('send').onclick=e=>sendTaste(e.target);
   $('home').querySelectorAll('.lv').forEach(b=>b.onclick=()=>open(b.dataset.l));refit();scrollTo(0,0)}
 $('exit').onclick=home;addEventListener('resize',refit);know();home()}
 </script></body></html>
