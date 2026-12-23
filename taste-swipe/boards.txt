@@ -1,0 +1,45 @@
+# category | style | Pinterest user/board. The open game re-reads this file every minute.
+design|typography|karlschmieder/typography-poster-design
+design|typography|samymla1999/typography-poster-design
+design|typography|Typo/typography
+design|typography|youandigraphics/fonts-typography-inspiration
+design|typography|vgarage7design/typography
+design|posters|rocketlandphoto/poster-design
+design|posters|isaiacom/typography-print-poster-design-and-graphic-things
+design|posters|lunassasin/typography-poster-design
+design|posters|ian__design/design-posters-typography
+design|posters|Prettyenough/typography-poster-design
+design|branding|divism/typographygraphic-designbrandingposter
+design|posters|yourlullabies/typography-poster-design
+art|circus|aesthetics/lifes-a-circus-make-it-magical
+art|collage|ijanowsky/digital-collage-art
+art|mixed media|bluehoneyca/create-mix
+editing|collage|weekendpins/aesthetic-collage-ideas-digital-edits
+editing|collage|marchissy/warm-collages
+decor|colourful|Lexieheise/colorful-apartment-decor
+decor|colourful|renatando/colorful-apartment-decor
+decor|colourful|erikasolarith/colorful-apartment-decor
+decor|colourful|nicolewesth/colorful-apartment-decor
+decor|colourful|brituluna/colorful-apartment-decor
+decor|colourful|sfeher65/colorful-apartment-decor-inspo
+decor|dark colours|kaykay8377/dark-colorful-apartment-decor
+decor|minimalist|jullysplace/minimalist-apartment-decor-ideas
+decor|loft|CloverOnSunday/apartment-loft
+decor|anime|popculture/anime-inspired-room-upgrades
+decor|apothecary|homedecor/start-your-home-apothecary
+decor|cosy|janutier/apartment
+fits|streetwear|ebaycouk/womens-fashion-streetwear-style
+fits|streetwear|Cherryourshop/womens-streetwear-outfits
+fits|streetwear|fionaoreilly04/streetwear-outfits-women
+fits|streetwear|monsieurguitoo/streetwear-outfit-women
+fits|winter|womanclubonline1/streetwear-women-winter-outfits
+fits|classic|stellaanddot/streetwear
+activities|with friends|esycollegelife/things-to-do-with-friends
+activities|with friends|jensenpilar/creative-activities-with-friends
+activities|crafts|joyandjuneco/creative-hobbies-crafting-inspiration
+activities|crafts|gatheredcolorstudio/creative-activities-to-do-with-friends
+activities|crafts|clembiom/creativity-activities
+activities|games|ornerhome/fun-hobbies-board-games-creative-diy-kits
+activities|night in|hsfinenesting/girls-night-in-party-ideas-crafts-activities
+activities|garden|trends/from-garden-to-table
+activities|random|prettylivLove/random-fun-activities

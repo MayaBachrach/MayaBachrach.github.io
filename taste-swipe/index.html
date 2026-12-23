@@ -14,7 +14,7 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:99px;min-height:
 button:focus-visible,.btn:focus-visible{outline:3px solid #1d0b16;outline-offset:2px}
 #deck{position:relative;flex:1;margin:0 16px;min-height:0}
 .card{position:absolute;inset:0;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 6px 0 #1d0b1622}
-.card iframe{border:0;width:100%;height:1400px;display:block;pointer-events:none}
+.card img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;-webkit-user-drag:none;user-select:none}
 .hit{position:absolute;inset:0;touch-action:none;cursor:grab}
 .tag{position:absolute;left:12px;bottom:12px;background:#1d0b16;color:#fff;border-radius:99px;padding:5px 12px;font-size:14px}
 .stamp{position:absolute;top:24px;font-size:34px;font-weight:900;padding:4px 16px;border-radius:12px;color:#fff;opacity:0}
@@ -28,18 +28,18 @@ h2{font-size:18px;margin:22px 0 8px}
 .bar{display:grid;grid-template-columns:110px 1fr 52px;gap:8px;align-items:center;margin:6px 0}
 .bar i{display:block;height:14px;border-radius:9px;background:#d3122f}
 .bar div{background:#fff;border-radius:9px}
-#res p{margin:6px 0}#likes a{color:inherit;display:block;padding:10px 0;border-bottom:1px solid #1d0b1633}
+#res p{margin:6px 0}#likes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#likes img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;display:block}#q{font-size:14px}
 textarea{width:100%;height:90px;font-size:16px}
 .end{padding:30px;display:grid;place-content:center;gap:12px;text-align:center;height:100%}
 </style></head><body>
-<header><h1>Taste swipe</h1><button id="tog">Results</button></header>
+<header><h1>Taste swipe</h1><span id="q" aria-live="off"></span><button id="tog">Results</button></header>
 <div id="deck"></div>
 <nav><button id="no">Nope</button><button id="undo">Undo</button><button id="skip">Skip</button><button id="yes">Like</button></nav>
 <section id="res"></section>
 <script>
 {
-// id | category | tags
-const PINS=`
+// The first deck, kept only so earlier swipes still count: id | category | tags
+const OLD=`
 1116611302528378421|decor|eclectic,plants,wood,bright
 804103708519487267|decor|eclectic,maximalist,plum,collage
 1148488342522779784|decor|eclectic,moody,vintage,art
@@ -119,43 +119,96 @@ const PINS=`
 209487820161578338|editing|film,vintage
 1106970783437225000|editing|film
 655625658293163173|editing|film,video
-`.trim().split('\n').map(l=>{const[id,cat,t]=l.split('|');return{id,cat,tags:t.split(',')}});
-const KEY='taste-swipe-v1',$=i=>document.getElementById(i),deck=$('deck');
+`.trim().split('\n').reduce((o,l)=>{const[id,c,t]=l.split('|');o[id]={c,k:t.split(',')};return o},{});
+// Public Pinterest boards live in boards.txt. It is read again every minute, so new categories join a game that is already open.
+const BOARDS=[];
+async function sync(){try{const r=await fetch('boards.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+  for(const l of(await r.text()).split('\n')){const[c,k,path]=l.split('|').map(x=>x.trim());
+    if(l[0]==='#'||!/^[\w-]+\/[\w%-]+$/.test(path||'')||BOARDS.some(b=>b.path===path))continue;
+    BOARDS.push({c,k,path,pins:null,state:'new'});over=false}}catch{}}
+
+const KEY='taste-swipe-v1',READY=15,$=i=>document.getElementById(i),deck=$('deck');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let log=[];try{log=JSON.parse(localStorage.getItem(KEY))||[]}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(log))}catch{}};
-const byId=Object.fromEntries(PINS.map(p=>[p.id,p]));
-const keys=p=>[p.cat,...p.tags,...p.tags.map(t=>p.cat+' / '+t)];
 
-// Learns after every swipe. Recent answers count more, so it can change its mind.
-function model(){const m={};log.filter(s=>s.like!==null).slice().reverse().forEach((s,i)=>{const p=byId[s.id];if(!p)return;
-  const w=.985**i;keys(p).forEach(k=>{const x=m[k]??={y:0,n:0};x[s.like?'y':'n']+=w})});return m}
-function pick(not=[]){const m=model(),seen=new Set([...log.map(s=>s.id),...not]);
-  const left=PINS.filter(p=>!seen.has(p.id));if(!left.length)return null;
-  const last=[...log.slice(-2).map(s=>byId[s.id]?.cat),...not.map(i=>byId[i].cat)];
-  const wild=Math.random()<.2; // 1 in 5: test something it knows least about
-  const score=p=>{const ks=keys(p);let s=0;for(const k of ks){const x=m[k]||{y:0,n:0},t=x.y+x.n;
-      s+=wild?1/(1+t):(x.y+1)/(t+2)+.35/Math.sqrt(1+t)}
-    return s/ks.length-.12*last.filter(c=>c===p.cat).length+Math.random()*.12};
-  return left.map(p=>[score(p),p]).sort((a,b)=>b[0]-a[0])[0][1]}
+// ---- what a pin is "about": category, style, board, colour, words
+function colour(hex){const[r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m;
+  if(!(d>=0))return'mixed colours';if(M<.25)return'very dark';if(d<.12)return M>.75?'pale':'grey';
+  let h=M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4;h*=60;
+  return h<20||h>=340?'reds':h<45?(d<.35?'browns':'oranges'):h<70?'yellows':h<165?'greens':h<255?'blues':h<290?'purples':'pinks'}
+const STOP=new Set('with this that your from have what when will more ideas idea pinterest instagram behance https http www com the and for you are our design outfit outfits decor home'.split(' '));
+const words=t=>[...new Set((t||'').toLowerCase().match(/[a-z]{4,}/g)||[])].filter(w=>!STOP.has(w)).slice(0,6);
+const feats=e=>[['c:'+e.c,1],...e.k.map(k=>['k:'+k,1.2]),...(e.k.length?e.k.map(k=>['x:'+e.c+' '+k,1]):[]),...(e.b?[['b:'+e.b,1.3]]:[]),...(e.h?[['h:'+e.h,.6]]:[]),...(e.w||[]).map(w=>['w:'+w,.35])];
+const info=s=>s.c?s:OLD[s.id]?{...s,...OLD[s.id]}:null;
+let M={};
+function learn(){M={};let w=1;for(let i=log.length-1;i>=0;i--){const e=info(log[i]);if(!e||log[i].like===null)continue;
+  for(const[f]of feats(e)){const x=M[f]??={y:0,n:0};x[log[i].like?'y':'n']+=w}w*=.99}}
+const rate=f=>{const x=M[f]||{y:0,n:0};return[(x.y+1)/(x.y+x.n+2),x.y+x.n]};
+function score(e){let s=0,t=0;for(const[f,w]of feats(e)){const[r,n]=rate(f);s+=w*(r+.3/Math.sqrt(1+n));t+=w}return s/t}
 
+// ---- Pinterest's public board feed, one board at a time in the background
+let cb=0;
+function feed(b){return new Promise(done=>{const n='tasteCb'+(++cb),el=document.createElement('script');
+  const end=p=>{clearTimeout(t);el.remove();window[n]=()=>{};done(p)},t=setTimeout(()=>end(null),12000);
+  window[n]=r=>end(r?.data?.pins||null);el.onerror=()=>end(null);
+  el.src=`https://widgets.pinterest.com/v3/pidgets/boards/${b.path}/pins/?callback=${n}`;document.head.append(el)})}
+const boardScore=b=>score({c:b.c,k:[b.k],b:b.path});
+let over=false;
+const seen=new Set(log.map(s=>s.id));
+async function loadBoard(){
+  const fresh=BOARDS.filter(b=>b.state==='new');if(!fresh.length)return false;
+  // mostly the most promising board, sometimes one it knows little about; new categories first
+  const open=new Set(BOARDS.filter(b=>b.pins?.length).map(b=>b.c));
+  const b=fresh.map(b=>[boardScore(b)+(open.has(b.c)?0:.35)+Math.random()*.2,b]).sort((x,y)=>y[0]-x[0])[0][1];
+  b.state='loading';const pins=await feed(b);b.state='done';
+  b.pins=(pins||[]).filter(p=>p.images?.['564x']?.url?.startsWith('https://i.pinimg.com/')&&/^\d+$/.test(p.id)&&!p.is_video&&!seen.has(p.id))
+    .map(p=>({id:p.id,c:b.c,k:[b.k],b:b.path,h:colour(p.dominant_color||''),w:words(p.description),img:p.images['564x'].url}));
+  return true}
+
+// ---- the queue: pictures are downloaded before they are shown
+let queue=[],filling=false;
+function choose(){const pool=BOARDS.filter(b=>b.pins?.length);if(!pool.length)return null;
+  const wild=Math.random()<.2,near=queue.slice(-4),n=f=>near.filter(f).length;
+  const b=pool.map(b=>[(wild?Math.random():boardScore(b)+Math.random()*.15)-.1*n(e=>e.c===b.c)-.15*n(e=>e.b===b.path),b]).sort((x,y)=>y[0]-x[0])[0][1];
+  const p=b.pins.map(p=>[score(p)+Math.random()*.1,p]).sort((x,y)=>y[0]-x[0])[0][1];
+  b.pins.splice(b.pins.indexOf(p),1);return p}
+const ready=e=>new Promise(ok=>{const i=new Image();const t=setTimeout(()=>ok(false),12000);i.onload=()=>{clearTimeout(t);ok(true)};i.onerror=()=>{clearTimeout(t);ok(false)};i.src=e.img});
+async function refill(){if(filling)return;filling=true;
+  while(queue.length<READY){
+    const stock=BOARDS.reduce((n,b)=>n+(b.pins?.length||0),0);
+    const fresh=BOARDS.some(b=>b.state==='new'&&!BOARDS.some(o=>o.c===b.c&&o.state!=='new'));
+    if(stock<60||fresh||Math.random()<.08){const more=await loadBoard();if(!more&&!stock){over=true;break}}
+    const e=choose();if(!e)continue;
+    if(seen.has(e.id))continue;seen.add(e.id);
+    if(await ready(e)){queue.push(e);show()}
+  }
+  filling=false;show()}
+// after each answer, re-order what is waiting and send poor guesses back
+function rethink(){learn();const keep=queue.splice(0,1);let rest=queue.map(e=>[score(e)+Math.random()*.12,e]).sort((a,b)=>b[0]-a[0]);
+  const drop=rest.length>6?rest.splice(-2):[];
+  for(const[,e]of drop){seen.delete(e.id);BOARDS.find(b=>b.path===e.b)?.pins.push(e)}
+  const out=[];rest=rest.map(r=>r[1]);while(rest.length){const l=out.at(-1)||keep[0];let i=rest.findIndex(e=>!l||e.c!==l.c);out.push(...rest.splice(i<0?0:i,1))}
+  queue=[...keep,...out]}
+
+// ---- cards
 let cur=null,next=null,busy=false;
-function make(p){const c=document.createElement('div');c.className='card';
-  c.innerHTML=`<iframe title="Pinterest pin" src="https://assets.pinterest.com/ext/embed.html?id=${p.id}"></iframe><div class="stamp yes">Like</div><div class="stamp no">Nope</div><div class="tag">${p.cat}</div><div class="hit"></div>`;
-  c.pin=p;drag(c);return c}
-function fill(){
+function make(e){const c=document.createElement('div');c.className='card';
+  c.innerHTML=`<img alt="Pinterest pin, ${esc(e.c)}" src="${esc(e.img)}"><div class="stamp yes">Like</div><div class="stamp no">Nope</div><div class="tag">${esc(e.c)}</div><div class="hit"></div>`;
+  c.pin=e;drag(c);return c}
+function show(){
+  $('q').textContent=queue.length+(next?1:0)+' ready';
+  deck.querySelector('.end')?.remove();
   if(!cur){cur=next;next=null}
-  if(!cur){const p=pick();if(p){cur=make(p);deck.append(cur)}}
-  if(!cur){deck.innerHTML='<div class="card end"><h2>Deck finished</h2><p>Open Results, copy them and paste them to Claudia for a new batch.</p></div>';return}
-  cur.style.zIndex=2;
-  if(!next){const p=pick([cur.pin.id]);if(p){next=make(p);next.style.zIndex=1;deck.append(next)}}}
-function answer(like){if(!cur||busy)return;busy=true;const c=cur;
-  log.push({id:c.pin.id,like,t:Date.now()});save();
-  // the waiting card was chosen before this answer: drop it if it is now a poor guess
-  if(next&&like!==null){const m=model(),r=k=>{const x=m[k];return x&&x.y+x.n>2.5?x.y/(x.y+x.n):.5};
-    if(Math.min(...next.pin.tags.map(r))<.2&&Math.random()<.8){next.remove();next=null}}
-  c.style.transition='transform .25s,opacity .25s';
+  if(!cur&&queue.length){cur=make(queue.shift());deck.append(cur)}
+  if(cur)cur.style.zIndex=2;
+  if(cur&&!next&&queue.length){next=make(queue.shift());next.style.zIndex=1;deck.append(next)}
+  if(!cur)deck.insertAdjacentHTML('beforeend',`<div class="card end"><h2>${over?'No more pins right now':'Loading pins'}</h2><p>${over?'Either you have seen them all or Pinterest is not answering. Reload to try again.':'The first ones take a few seconds.'}</p></div>`)}
+function answer(like){if(!cur||busy)return;busy=true;const c=cur,{img,...e}=c.pin;
+  log.push({...e,img,like,t:Date.now()});save();
+  c.style.transition='transform .22s,opacity .22s';
   c.style.transform=`translate(${like===null?0:like?600:-600}px,${like===null?-700:40}px) rotate(${like?18:-18}deg)`;c.style.opacity=0;
-  cur=null;setTimeout(()=>{c.remove();busy=false},260);fill()}
+  cur=null;setTimeout(()=>{c.remove();busy=false},230);rethink();show();refill()}
 function drag(c){const h=c.querySelector('.hit'),[y,n]=c.querySelectorAll('.stamp');let x0=null,dx=0;
   h.onpointerdown=e=>{if(c!==cur)return;x0=e.clientX;dx=0;h.setPointerCapture(e.pointerId);c.style.transition=''};
   h.onpointermove=e=>{if(x0===null)return;dx=e.clientX-x0;c.style.transform=`translateX(${dx}px) rotate(${dx/22}deg)`;
@@ -163,20 +216,22 @@ function drag(c){const h=c.querySelector('.hit'),[y,n]=c.querySelectorAll('.stam
   h.onpointerup=h.onpointercancel=e=>{if(x0===null)return;x0=null;
     if(e.type==='pointerup'&&Math.abs(dx)>80)return answer(dx>0);
     c.style.transition='transform .2s';c.style.transform='';y.style.opacity=n.style.opacity=0}}
-function undo(){if(busy||!log.length)return;const s=log.pop();save();deck.innerHTML='';next=null;
-  cur=byId[s.id]?make(byId[s.id]):null;if(cur)deck.append(cur);fill()}
-function results(){const m=model(),L=log.filter(s=>s.like),N=log.filter(s=>s.like===false);
-  const rows=Object.entries(m).filter(([k,x])=>!k.includes('/')&&x.y+x.n>1.5).map(([k,x])=>[k,Math.round(100*x.y/(x.y+x.n))]).sort((a,b)=>b[1]-a[1]);
-  const code=JSON.stringify({liked:L.map(s=>s.id),nope:N.map(s=>s.id),skipped:log.filter(s=>s.like===null).map(s=>s.id)});
-  $('res').innerHTML=`<p><b>${L.length}</b> liked, <b>${N.length}</b> nope, ${PINS.length-log.length} cards left</p>
-  <button id="copy">Copy results</button><textarea id="code" readonly aria-label="Results"></textarea>
-  <h2>Your taste so far</h2>${rows.map(([k,v])=>`<div class="bar"><span>${k}</span><div><i style="width:${v}%"></i></div><span>${v}%</span></div>`).join('')||'<p>Swipe a few more cards first.</p>'}
-  <h2>Liked pins</h2><div id="likes">${L.map(s=>byId[s.id]).filter(Boolean).map(p=>`<a target="_blank" rel="noopener" href="https://www.pinterest.com/pin/${p.id}/">${p.cat}: ${p.tags.join(', ')}</a>`).join('')||'<p>Nothing yet.</p>'}</div>`;
-  $('code').value=code;
-  $('copy').onclick=async e=>{try{await navigator.clipboard.writeText(code)}catch{$('code').select();document.execCommand('copy')}e.target.textContent='Copied'}}
+function undo(){if(busy||!log.at(-1)?.img)return;const e=log.pop();save();learn();
+  if(next){queue.unshift(next.pin);next.remove();next=null}if(cur){queue.unshift(cur.pin);cur.remove();cur=null}
+  queue.unshift(e);show()}
+function results(){learn();const L=log.filter(s=>s.like),N=log.filter(s=>s.like===false);
+  const bars=(p,min)=>Object.entries(M).filter(([k,x])=>k.startsWith(p)&&x.y+x.n>=min).map(([k,x])=>[k.slice(2),Math.round(100*x.y/(x.y+x.n))]).sort((a,b)=>b[1]-a[1])
+    .map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><div><i style="width:${v}%"></i></div><span>${v}%</span></div>`).join('')||'<p>Swipe a few more first.</p>';
+  $('res').innerHTML=`<p><b>${L.length}</b> liked, <b>${N.length}</b> nope. Saved on this phone.</p>
+  <h2>Categories</h2>${bars('c:',1)}<h2>Styles</h2>${bars('k:',2.5)}<h2>Colours</h2>${bars('h:',2.5)}
+  <h2>Liked pins</h2><div id="likes">${L.filter(s=>s.img).reverse().map(s=>`<a target="_blank" rel="noopener" href="https://www.pinterest.com/pin/${esc(s.id)}/"><img loading="lazy" alt="Liked pin, ${esc(s.c)}" src="${esc(s.img)}"></a>`).join('')||'<p>New likes show here.</p>'}</div>
+  <h2>For Claudia</h2><button id="copy">Copy my taste</button>`;
+  $('copy').onclick=async ev=>{const sum=p=>Object.fromEntries(Object.entries(M).filter(([k])=>k.startsWith(p)).map(([k,x])=>[k.slice(2),[+x.y.toFixed(1),+x.n.toFixed(1)]]));
+    const t=JSON.stringify({liked:L.map(s=>s.id),nope:N.length,categories:sum('c:'),styles:sum('k:'),colours:sum('h:'),boards:sum('b:')});
+    try{await navigator.clipboard.writeText(t);ev.target.textContent='Copied'}catch{ev.target.textContent='Copy failed'}}}
 $('yes').onclick=()=>answer(true);$('no').onclick=()=>answer(false);$('skip').onclick=()=>answer(null);$('undo').onclick=undo;
 $('tog').onclick=()=>{const r=document.body.classList.toggle('res');$('tog').textContent=r?'Swipe':'Results';if(r)results()};
 addEventListener('keydown',e=>{if(document.body.classList.contains('res'))return;if(e.key==='ArrowRight')answer(true);if(e.key==='ArrowLeft')answer(false)});
-fill();
+learn();show();sync().then(refill);setInterval(()=>sync().then(refill),60000);
 }
 </script></body></html>
