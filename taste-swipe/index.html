@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Taste swipe</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+body{background:#ff9ec7;color:#1d0b16;font:16px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;max-width:520px;margin:auto}
+html{background:#ff9ec7}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px}
+h1{font-size:22px;margin:0}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:99px;min-height:44px;padding:0 18px;background:#fff;color:#1d0b16;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:focus-visible,.btn:focus-visible{outline:3px solid #1d0b16;outline-offset:2px}
+#deck{position:relative;flex:1;margin:0 16px;min-height:0}
+.card{position:absolute;inset:0;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 6px 0 #1d0b1622}
+.card iframe{border:0;width:100%;height:1400px;display:block;pointer-events:none}
+.hit{position:absolute;inset:0;touch-action:none;cursor:grab}
+.tag{position:absolute;left:12px;bottom:12px;background:#1d0b16;color:#fff;border-radius:99px;padding:5px 12px;font-size:14px}
+.stamp{position:absolute;top:24px;font-size:34px;font-weight:900;padding:4px 16px;border-radius:12px;color:#fff;opacity:0}
+.yes{left:20px;background:#d3122f;transform:rotate(-10deg)}.no{right:20px;background:#1d0b16;transform:rotate(10deg)}
+nav{display:flex;gap:10px;justify-content:center;padding:14px 16px 18px}
+nav #no,nav #yes{flex:1;min-height:60px;font-size:18px}
+#yes{background:#d3122f;color:#fff}#no{background:#1d0b16;color:#fff}
+#res{display:none;flex:1;overflow:auto;padding:0 16px 24px}
+.res #res{display:block}.res #deck,.res nav{display:none}
+h2{font-size:18px;margin:22px 0 8px}
+.bar{display:grid;grid-template-columns:110px 1fr 52px;gap:8px;align-items:center;margin:6px 0}
+.bar i{display:block;height:14px;border-radius:9px;background:#d3122f}
+.bar div{background:#fff;border-radius:9px}
+#res p{margin:6px 0}#likes a{color:inherit;display:block;padding:10px 0;border-bottom:1px solid #1d0b1633}
+textarea{width:100%;height:90px;font-size:16px}
+.end{padding:30px;display:grid;place-content:center;gap:12px;text-align:center;height:100%}
+</style></head><body>
+<header><h1>Taste swipe</h1><button id="tog">Results</button></header>
+<div id="deck"></div>
+<nav><button id="no">Nope</button><button id="undo">Undo</button><button id="skip">Skip</button><button id="yes">Like</button></nav>
+<section id="res"></section>
+<script>
+{
+// id | category | tags
+const PINS=`
+1116611302528378421|decor|eclectic,plants,wood,bright
+804103708519487267|decor|eclectic,maximalist,plum,collage
+1148488342522779784|decor|eclectic,moody,vintage,art
+649081365092835741|decor|eclectic,playful,red,bold
+564075922088513075|decor|eclectic
+665055070013449100|decor|eclectic
+347340190034243153|decor|eclectic
+223280094022047586|fits|y2k,grunge,black,baggy
+1115696507729226846|fits|y2k,animal print,brown
+1018658009491513806|fits|y2k,grunge,red,baggy
+1136103443540931981|fits|y2k,teal,denim
+1144899536559169394|fits|y2k,baggy,brown,denim
+982488474988503652|fits|y2k,playful,brown,denim
+959759370613935504|fits|y2k,pink,denim
+1133499800012293645|fits|y2k,green,flash
+1114429870334394849|fits|y2k,grunge,red,romantic
+654781233371640333|fits|y2k,teal,sporty,baggy
+1057290450042017471|fits|y2k,sporty,white,denim
+1138777455822589285|fits|y2k,green,pink
+1137933030881525487|fits|y2k,baggy,brown
+1095711784381439003|fits|y2k,teal
+693061830206269914|fits|y2k
+977281187918798399|fits|y2k,pink,animal print
+929078598148510434|fits|y2k,pink,brown
+977351556657999211|fits|y2k
+256986722483309156|fits|y2k
+923519467372587328|fits|y2k,vintage
+581808845658922820|fits|y2k
+666673551139724281|design|minimalist,red,typography
+220887556721928466|design|typography,red,bold
+1141521836846843499|design|typography,yellow,experimental
+1121748219724253010|design|typography,collage,blue
+874331715175975760|design|illustration,retro,music,red
+278519558202721103|design|graffiti,bold,colourful
+922393567424249753|design|retro,minimalist,blue
+1152428992179308065|design|minimalist,moody,romantic
+1082060247957038474|design|experimental,moody,photo
+928163804449855516|design|typography,minimalist,black
+1018798746995258256|design|typography,orange,photo
+765682374194400619|design|playful,bold,colourful
+916904805409634572|design|photo,blue,playful
+154389093461393344|design|minimalist,red,typography,music
+518617713362047165|design|poster
+559150109988129029|design|illustration,retro,music,playful
+677580706476488594|design|typography,bold
+776659898285455300|design|illustration,playful
+916975174138743190|design|poster
+952018808753147216|design|illustration,playful
+1011058185115798868|design|poster
+1104789352378395417|design|poster
+926193479625894312|design|poster
+874331715175975831|design|illustration,music
+1123437069565352402|design|bold,grunge
+303148618685026440|design|bauhaus,vintage,minimalist
+1088252697489723534|design|collage,colourful
+1111192908084910266|editing|film,vintage,warm
+1106970783436478382|editing|film,flash
+1128151775446015479|editing|film,grainy
+897131188285915752|editing|film,vintage
+1025061565212995454|editing|film,warm,nature
+840273243021418190|editing|film,warm,vintage,moody
+1104296771661673918|editing|film,vintage,retro
+1076501117168613930|editing|film,collage
+1088182328730419158|editing|film
+1106970783436634474|editing|film
+1149614242418639678|editing|film,retro
+1124281494502884376|editing|film,moody
+206461964164348060|editing|film
+1115415032748281806|editing|film,flash,vintage
+1095078465802426481|editing|film,nature,colourful
+654218283410368332|editing|film,vintage,cinematic
+1106970783436562803|editing|film,moody
+1106970783436634286|editing|film
+703687510566146707|editing|film,warm,cinematic
+634303928816969913|editing|film
+1088182328746080907|editing|film,vintage
+209487820161578338|editing|film,vintage
+1106970783437225000|editing|film
+655625658293163173|editing|film,video
+`.trim().split('\n').map(l=>{const[id,cat,t]=l.split('|');return{id,cat,tags:t.split(',')}});
+const KEY='taste-swipe-v1',$=i=>document.getElementById(i),deck=$('deck');
+let log=[];try{log=JSON.parse(localStorage.getItem(KEY))||[]}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(log))}catch{}};
+const byId=Object.fromEntries(PINS.map(p=>[p.id,p]));
+const keys=p=>[p.cat,...p.tags,...p.tags.map(t=>p.cat+' / '+t)];
+
+// Learns after every swipe. Recent answers count more, so it can change its mind.
+function model(){const m={};log.filter(s=>s.like!==null).slice().reverse().forEach((s,i)=>{const p=byId[s.id];if(!p)return;
+  const w=.985**i;keys(p).forEach(k=>{const x=m[k]??={y:0,n:0};x[s.like?'y':'n']+=w})});return m}
+function pick(not=[]){const m=model(),seen=new Set([...log.map(s=>s.id),...not]);
+  const left=PINS.filter(p=>!seen.has(p.id));if(!left.length)return null;
+  const last=[...log.slice(-2).map(s=>byId[s.id]?.cat),...not.map(i=>byId[i].cat)];
+  const wild=Math.random()<.2; // 1 in 5: test something it knows least about
+  const score=p=>{const ks=keys(p);let s=0;for(const k of ks){const x=m[k]||{y:0,n:0},t=x.y+x.n;
+      s+=wild?1/(1+t):(x.y+1)/(t+2)+.35/Math.sqrt(1+t)}
+    return s/ks.length-.12*last.filter(c=>c===p.cat).length+Math.random()*.12};
+  return left.map(p=>[score(p),p]).sort((a,b)=>b[0]-a[0])[0][1]}
+
+let cur=null,next=null,busy=false;
+function make(p){const c=document.createElement('div');c.className='card';
+  c.innerHTML=`<iframe title="Pinterest pin" src="https://assets.pinterest.com/ext/embed.html?id=${p.id}"></iframe><div class="stamp yes">Like</div><div class="stamp no">Nope</div><div class="tag">${p.cat}</div><div class="hit"></div>`;
+  c.pin=p;drag(c);return c}
+function fill(){
+  if(!cur){cur=next;next=null}
+  if(!cur){const p=pick();if(p){cur=make(p);deck.append(cur)}}
+  if(!cur){deck.innerHTML='<div class="card end"><h2>Deck finished</h2><p>Open Results, copy them and paste them to Claudia for a new batch.</p></div>';return}
+  cur.style.zIndex=2;
+  if(!next){const p=pick([cur.pin.id]);if(p){next=make(p);next.style.zIndex=1;deck.append(next)}}}
+function answer(like){if(!cur||busy)return;busy=true;const c=cur;
+  log.push({id:c.pin.id,like,t:Date.now()});save();
+  // the waiting card was chosen before this answer: drop it if it is now a poor guess
+  if(next&&like!==null){const m=model(),r=k=>{const x=m[k];return x&&x.y+x.n>2.5?x.y/(x.y+x.n):.5};
+    if(Math.min(...next.pin.tags.map(r))<.2&&Math.random()<.8){next.remove();next=null}}
+  c.style.transition='transform .25s,opacity .25s';
+  c.style.transform=`translate(${like===null?0:like?600:-600}px,${like===null?-700:40}px) rotate(${like?18:-18}deg)`;c.style.opacity=0;
+  cur=null;setTimeout(()=>{c.remove();busy=false},260);fill()}
+function drag(c){const h=c.querySelector('.hit'),[y,n]=c.querySelectorAll('.stamp');let x0=null,dx=0;
+  h.onpointerdown=e=>{if(c!==cur)return;x0=e.clientX;dx=0;h.setPointerCapture(e.pointerId);c.style.transition=''};
+  h.onpointermove=e=>{if(x0===null)return;dx=e.clientX-x0;c.style.transform=`translateX(${dx}px) rotate(${dx/22}deg)`;
+    y.style.opacity=Math.max(0,dx/90);n.style.opacity=Math.max(0,-dx/90)};
+  h.onpointerup=h.onpointercancel=e=>{if(x0===null)return;x0=null;
+    if(e.type==='pointerup'&&Math.abs(dx)>80)return answer(dx>0);
+    c.style.transition='transform .2s';c.style.transform='';y.style.opacity=n.style.opacity=0}}
+function undo(){if(busy||!log.length)return;const s=log.pop();save();deck.innerHTML='';next=null;
+  cur=byId[s.id]?make(byId[s.id]):null;if(cur)deck.append(cur);fill()}
+function results(){const m=model(),L=log.filter(s=>s.like),N=log.filter(s=>s.like===false);
+  const rows=Object.entries(m).filter(([k,x])=>!k.includes('/')&&x.y+x.n>1.5).map(([k,x])=>[k,Math.round(100*x.y/(x.y+x.n))]).sort((a,b)=>b[1]-a[1]);
+  const code=JSON.stringify({liked:L.map(s=>s.id),nope:N.map(s=>s.id),skipped:log.filter(s=>s.like===null).map(s=>s.id)});
+  $('res').innerHTML=`<p><b>${L.length}</b> liked, <b>${N.length}</b> nope, ${PINS.length-log.length} cards left</p>
+  <button id="copy">Copy results</button><textarea id="code" readonly aria-label="Results"></textarea>
+  <h2>Your taste so far</h2>${rows.map(([k,v])=>`<div class="bar"><span>${k}</span><div><i style="width:${v}%"></i></div><span>${v}%</span></div>`).join('')||'<p>Swipe a few more cards first.</p>'}
+  <h2>Liked pins</h2><div id="likes">${L.map(s=>byId[s.id]).filter(Boolean).map(p=>`<a target="_blank" rel="noopener" href="https://www.pinterest.com/pin/${p.id}/">${p.cat}: ${p.tags.join(', ')}</a>`).join('')||'<p>Nothing yet.</p>'}</div>`;
+  $('code').value=code;
+  $('copy').onclick=async e=>{try{await navigator.clipboard.writeText(code)}catch{$('code').select();document.execCommand('copy')}e.target.textContent='Copied'}}
+$('yes').onclick=()=>answer(true);$('no').onclick=()=>answer(false);$('skip').onclick=()=>answer(null);$('undo').onclick=undo;
+$('tog').onclick=()=>{const r=document.body.classList.toggle('res');$('tog').textContent=r?'Swipe':'Results';if(r)results()};
+addEventListener('keydown',e=>{if(document.body.classList.contains('res'))return;if(e.key==='ArrowRight')answer(true);if(e.key==='ArrowLeft')answer(false)});
+fill();
+}
+</script></body></html>
