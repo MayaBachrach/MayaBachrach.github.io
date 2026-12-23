@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Pick</title><style>body{margin:0;background:#fff;font:700 11px system-ui}#g{display:flex;flex-wrap:wrap}#g div{position:relative;width:99px;height:99px;border:1px solid #fff;overflow:hidden}#g img{width:100%;height:100%;object-fit:cover}#g b{position:absolute;left:0;top:0;background:#000;color:#ff0;padding:0 3px}p{margin:0}</style></head><body>
 <!-- Helper: numbered contact sheet of public Pinterest boards. ?b=user/board,user/board  &want=0-3,1-20 prints pin ids; ?ids=1,2 shows pins -->
-<p id="s">Loading</p><div id="g"></canvas><script>
+<p id="s">Loading</p><canvas id="g" width="1881" height="960"></canvas><script>
 const q=new URLSearchParams(location.search),g=document.getElementById('g'),s=document.getElementById('s');
 let cnt=0;const c=g.getContext('2d');c.font='700 11px system-ui';
 const get=(u,i)=>new Promise(d=>{window['p'+i]=r=>d(r?.data?.pins||(Array.isArray(r?.data)?r.data:[]));const e=document.createElement('script');e.onerror=()=>d([]);setTimeout(()=>d([]),9000);e.src='https://widgets.pinterest.com/v3/pidgets/'+u+'callback=p'+i;document.head.append(e)});
