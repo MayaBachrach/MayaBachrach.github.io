@@ -50,3 +50,27 @@ random|mix 4|ally5251/random-things-i-love
 random|mix 5|anneorion/random-things-i-love
 random|mix 6|hannahelizabethphotos/random-things-i-love
 random|mix 7|madeleinegbradford/random-things-i-love
+# head start (4th field) comes from looking at the pictures she already saved, not from swipes
+metal|embossed metal|SouthsideJeannie/metal-embossing-art|3
+metal|embossed metal|draedae47/metal-embossing-art-inspo|3
+metal|embossed metal|rachelcarver_artist/metal-embossing-art|3
+metal|embossed metal|kasloui/metal-embossing-art-meow|2
+acid|chrome and acid|zeka_design/acid-graphic-design|3
+acid|chrome and acid|Lena_2003_/-acid-graphics|3
+acid|chrome and acid|otakum/acid-graphics|2
+acid|chrome and acid|kennethtan_/acid-graphics|2
+acid|chrome and acid|digital4ddict/acid-graphics|3
+acid|chrome and acid|goodbadtype/acid-graphics|2
+acid|rave posters|darkleden/acid-graphics-rave-posters|3
+screens|old internet|posidomio/frutiger-aero|3
+screens|old internet|TheLegendaryFartMaster/frutiger-aero|2
+screens|old internet|Thispageisbeautiful/y2k-frutiger-aero|3
+screens|old internet|analuisacoeb4ano/frutiger-aero|2
+mosaic|tiles and pixels|meray805/contemporary-mosaic-art|2
+mosaic|tiles and pixels|pandabandit/mosaic-art|2
+mosaic|tiles and pixels|gamacom/coins-mosaic-art-penny-mosaic-art-collections|2
+mosaic|tiles and pixels|kala_e_khaas/mirror-mosaic-art|3
+dj|dj corners|lucasbalmith/dj-setup|3
+dj|dj corners|thomas_hdz/dj-setup|2
+dj|dj corners|lignesdamour/dj-setups|2
+dj|dj corners|261204aya/dj-setup|2

@@ -121,11 +121,14 @@ const OLD=`
 655625658293163173|editing|film,video
 `.trim().split('\n').reduce((o,l)=>{const[id,c,t]=l.split('|');o[id]={c,k:t.split(',')};return o},{});
 // Public Pinterest boards live in boards.txt. It is read again every minute, so new categories join a game that is already open.
-const BOARDS=[];
-async function sync(){try{const r=await fetch('boards.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
-  for(const l of(await r.text()).split('\n')){const[c,k,path]=l.split('|').map(x=>x.trim());
+let GUESSES=[];
+const BOARDS=[],P={}; // P: head start per board and vibe
+async function sync(){try{const r=await fetch('guesses.txt?t='+Date.now(),{cache:'no-store'});
+    if(r.ok)GUESSES=(await r.text()).split('\n').filter(l=>l&&l[0]!=='#').map(l=>{const[t,a,b]=l.split('|');return{t,yes:(a||'').split(','),no:(b||'').split(',')}})}catch{}
+  try{const r=await fetch('boards.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+  for(const l of(await r.text()).split('\n')){const[c,k,path,p]=l.split('|').map(x=>x.trim());
     if(l[0]==='#'||!/^[\w-]+\/[\w%-]+$/.test(path||'')||BOARDS.some(b=>b.path===path))continue;
-    BOARDS.push({c,k,path,pins:null,state:'new'});over=false}}catch{}}
+    BOARDS.push({c,k,path,pins:null,state:'new'});const v=Math.min(4,+p||0);if(v){P['b:'+path]=v;P['k:'+k]=Math.max(P['k:'+k]||0,v)}over=false}}catch{}}
 
 const KEY='taste-swipe-v1',READY=15,$=i=>document.getElementById(i),deck=$('deck');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -139,12 +142,13 @@ function colour(hex){const[r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/2
   return h<20||h>=340?'reds':h<45?(d<.35?'browns':'oranges'):h<70?'yellows':h<165?'greens':h<255?'blues':h<290?'purples':'pinks'}
 const STOP=new Set('with this that your from have what when will more ideas idea pinterest instagram behance https http www com the and for you are our design outfit outfits decor home'.split(' '));
 const words=t=>[...new Set((t||'').toLowerCase().match(/[a-z]{4,}/g)||[])].filter(w=>!STOP.has(w)).slice(0,6);
-const feats=e=>[['c:'+e.c,1],...e.k.map(k=>['k:'+k,1.2]),...(e.k.length?e.k.map(k=>['x:'+e.c+' '+k,1]):[]),...(e.b?[['b:'+e.b,1.3]]:[]),...(e.h?[['h:'+e.h,.6]]:[]),...(e.w||[]).map(w=>['w:'+w,.35])];
+// The broad category barely counts. The exact vibe, the place it came from, colour and words do.
+const feats=e=>[['c:'+e.c,.3],...e.k.map(k=>['k:'+k,1]),...(e.b?[['b:'+e.b,1.4]]:[]),...(e.h?[['h:'+e.h,1]]:[]),...(e.w||[]).map(w=>['w:'+w,.5])];
 const info=s=>s.c?s:OLD[s.id]?{...s,...OLD[s.id]}:null;
 let M={};
 function learn(){M={};let w=1;for(let i=log.length-1;i>=0;i--){const e=info(log[i]);if(!e||log[i].like===null)continue;
   for(const[f]of feats(e)){const x=M[f]??={y:0,n:0};x[log[i].like?'y':'n']+=w}w*=.99}}
-const rate=f=>{const x=M[f]||{y:0,n:0};return[(x.y+1)/(x.y+x.n+2),x.y+x.n]};
+const rate=f=>{const x=M[f]||{y:0,n:0},y=x.y+(P[f]||0);return[(y+1)/(y+x.n+2),x.y+x.n]};
 const resting=path=>{const h=log.map((s,i)=>[s,i]).filter(([s])=>s.b===path&&s.like!==null).slice(-3);
   return h.length===3&&h.every(([s])=>!s.like)&&log.length-h[2][1]<20};
 function score(e){let s=0,t=0;for(const[f,w]of feats(e)){const[r,n]=rate(f);s+=w*(r+.3/Math.sqrt(1+n));t+=w}return s/t}
@@ -165,7 +169,8 @@ async function loadBoard(){
   const open=new Set(BOARDS.filter(b=>b.pins?.length).map(b=>b.c));
   loads++;const wild=loads%2===0,known=b=>rate('b:'+b.path)[1]+rate('c:'+b.c)[1]/10;
   const brandNew=fresh.find(b=>!BOARDS.some(o=>o.c===b.c&&o.state!=='new'));
-  const b=brandNew||(wild?(fresh.filter(b=>b.c==='random')[0]||fresh.map(b=>[known(b)+Math.random(),b]).sort((x,y)=>x[0]-y[0])[0][1]):fresh.map(b=>[boardScore(b)+(open.has(b.c)?0:.35)+Math.random()*.2,b]).sort((x,y)=>y[0]-x[0])[0][1]);
+  const need=wild&&fresh.find(b=>GUESSES.some(g=>(g.yes.includes(b.k)&&tally(g.yes).n<6||g.no.includes(b.k)&&tally(g.no).n<4)&&!BOARDS.some(o=>o.k===b.k&&o.pins?.length)));
+  const b=brandNew||need||(wild?(fresh.filter(b=>b.c==='random')[0]||fresh.map(b=>[known(b)+Math.random(),b]).sort((x,y)=>x[0]-y[0])[0][1]):fresh.map(b=>[boardScore(b)+(open.has(b.c)?0:.35)+Math.random()*.2,b]).sort((x,y)=>y[0]-x[0])[0][1]);
   b.state='loading';const pins=await feed(b);b.state='done';
   b.pins=(pins||[]).filter(p=>p.images?.['564x']?.url?.startsWith('https://i.pinimg.com/')&&/^\d+$/.test(p.id)&&!p.is_video&&!seen.has(p.id))
     .map(p=>({id:p.id,c:b.c,k:[b.k],b:b.path,h:colour(p.dominant_color||''),w:words(p.description),img:p.images['564x'].url}));
@@ -177,17 +182,23 @@ let queue=[],filling=false;
 // About 1 card in 3 is a surprise: it ignores her taste completely and favours what she has seen least.
 let since=0;
 const any=a=>a[Math.random()*a.length|0];
+// Guesses about why she likes things. Each is tested by cards that should win and cards that should lose.
+const tally=v=>{const h=log.filter(s=>s.like!==null&&s.k&&v.includes(s.k[0]));return{n:h.length,y:h.filter(s=>s.like).length}};
+function verdict(g){const a=tally(g.yes),b=tally(g.no);if(a.n<6||b.n<4)return['Still testing',a,b];const d=a.y/a.n-b.y/b.n;return[a.y/a.n<.3||d<0?'Wrong':d>.2?'Looks right':'Not sure',a,b]}
+function toTest(pool){for(const g of[...GUESSES].sort(()=>Math.random()-.5)){const a=tally(g.yes),b=tally(g.no);if(a.n>=6&&b.n>=4)continue;
+  const want=a.n/6<=b.n/4?g.yes:g.no,hit=pool.filter(x=>want.includes(x.k));if(hit.length)return any(hit)}return null}
 const showing=()=>[...(cur?[cur.pin]:[]),...(next?[next.pin]:[])];
-const beta=f=>{const x=M[f]||{y:0,n:0},a=x.y+1,b=x.n+1,m=a/(a+b),sd=Math.sqrt(m*(1-m)/(a+b+1));return m+sd*(Math.random()+Math.random()+Math.random()-1.5)*2}; // sure things stay put, unknowns get a real chance
+const beta=f=>{const x=M[f]||{y:0,n:0},a=x.y+(P[f]||0)+1,b=x.n+1,m=a/(a+b),sd=Math.sqrt(m*(1-m)/(a+b+1));return m+sd*(Math.random()+Math.random()+Math.random()-1.5)*2}; // sure things stay put, unknowns get a real chance
 function choose(){let pool=BOARDS.filter(b=>b.pins?.length);if(!pool.length)return null;
   const awake=pool.filter(b=>!resting(b.path));if(awake.length)pool=awake;
   const near=[...showing(),...queue].slice(-9),n=c=>near.filter(e=>e.c===c).length;
   const wild=since>=3||Math.random()<.28;let b,p;
   if(wild){const mix=pool.filter(b=>b.c==='random'),other=pool.filter(b=>n(b.c)<3);
     b=mix.length&&Math.random()<.5?any(mix):any((other.length?other:pool).sort((x,y)=>rate('b:'+x.path)[1]-rate('b:'+y.path)[1]).slice(0,8));
-    p=any(b.pins)}
+    const t=Math.random()<.5&&toTest(other.length?other:pool);if(t)b=t;
+    p=any(b.pins);p.test=!!t}
   else{const ok=pool.filter(b=>n(b.c)<3);if(!ok.length)return null;
-    b=ok.map(b=>[beta('c:'+b.c)+beta('k:'+b.k)+1.3*beta('b:'+b.path)-.25*near.filter(e=>e.b===b.path).length,b]).sort((x,y)=>y[0]-x[0])[0][1];
+    b=ok.map(b=>[beta('k:'+b.k)+1.3*beta('b:'+b.path)-.25*near.filter(e=>e.b===b.path).length,b]).sort((x,y)=>y[0]-x[0])[0][1];
     p=b.pins.map(p=>[score(p)+Math.random()*.2,p]).sort((x,y)=>y[0]-x[0])[0][1]}
   since=wild?0:since+1;b.pins.splice(b.pins.indexOf(p),1);p.sur=wild;return p}
 const ready=e=>new Promise(ok=>{const i=new Image();const t=setTimeout(()=>ok(false),12000);i.onload=()=>{clearTimeout(t);ok(true)};i.onerror=()=>{clearTimeout(t);ok(false)};i.src=e.img});
@@ -220,7 +231,7 @@ async function follow(e){const b=BOARDS.find(b=>b.path===e.b);if(!b?.pins?.lengt
 // ---- cards
 let cur=null,next=null,busy=false;
 function make(e){const c=document.createElement('div');c.className='card';
-  c.innerHTML=`<img alt="Pinterest pin, ${esc(e.c)}" src="${esc(e.img)}"><div class="stamp yes">Like</div><div class="stamp no">Nope</div><div class="tag">${e.more?"because you liked a surprise":e.sur?"surprise"+(e.c==="random"?"":": "+esc(e.c)):esc(e.c)}</div><div class="hit"></div>`;
+  c.innerHTML=`<img alt="Pinterest pin, ${esc(e.c)}" src="${esc(e.img)}"><div class="stamp yes">Like</div><div class="stamp no">Nope</div>${e.more||e.sur?`<div class="tag">${e.more?"because you liked a surprise":e.test?"testing a guess":"surprise"}</div>`:""}<div class="hit"></div>`;
   c.pin=e;drag(c);return c}
 function show(){
   $('q').textContent=queue.length+(next?1:0)+' ready';
@@ -249,11 +260,11 @@ function results(){learn();const L=log.filter(s=>s.like),N=log.filter(s=>s.like=
   const bars=(p,min)=>Object.entries(M).filter(([k,x])=>k.startsWith(p)&&x.y+x.n>=min).map(([k,x])=>[k.slice(2),Math.round(100*x.y/(x.y+x.n))]).sort((a,b)=>b[1]-a[1])
     .map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><div><i style="width:${v}%"></i></div><span>${v}%</span></div>`).join('')||'<p>Swipe a few more first.</p>';
   $('res').innerHTML=`<p><b>${L.length}</b> liked, <b>${N.length}</b> nope. Saved on this phone.</p>
-  ${(q=>q.length>2?`<p>Surprises: you liked <b>${q.filter(s=>s.like).length}</b> of ${q.length}.</p>`:'')(log.filter(s=>s.sur&&s.like!==null))}<h2>Categories</h2>${bars('c:',1)}<h2>Styles</h2>${bars('k:',2.5)}<h2>Colours</h2>${bars('h:',2.5)}
+  ${(q=>q.length>2?`<p>Surprises: you liked <b>${q.filter(s=>s.like).length}</b> of ${q.length}.</p>`:'')(log.filter(s=>s.sur&&s.like!==null))}<h2>My guesses about you</h2>${GUESSES.map(g=>{const[v,a,b]=verdict(g);return`<p><b>${v}.</b> ${esc(g.t)}<br><small>${a.y} of ${a.n} liked when it should win, ${b.y} of ${b.n} when it should lose</small></p>`}).join('')}<h2>Vibes</h2>${bars('k:',1.5)}<h2>Colours</h2>${bars('h:',2.5)}
   <h2>Liked pins</h2><div id="likes">${L.filter(s=>s.img).reverse().map(s=>`<a target="_blank" rel="noopener" href="https://www.pinterest.com/pin/${esc(s.id)}/"><img loading="lazy" alt="Liked pin, ${esc(s.c)}" src="${esc(s.img)}"></a>`).join('')||'<p>New likes show here.</p>'}</div>
   <h2>For Claudia</h2><button id="copy">Copy my taste</button>`;
   $('copy').onclick=async ev=>{const sum=p=>Object.fromEntries(Object.entries(M).filter(([k])=>k.startsWith(p)).map(([k,x])=>[k.slice(2),[+x.y.toFixed(1),+x.n.toFixed(1)]]));
-    const t=JSON.stringify({liked:L.map(s=>s.id),nope:N.length,categories:sum('c:'),styles:sum('k:'),colours:sum('h:'),boards:sum('b:')});
+    const t=JSON.stringify({liked:L.map(s=>s.id),nope:N.length,categories:sum('c:'),styles:sum('k:'),colours:sum('h:'),boards:sum('b:'),guesses:GUESSES.map(g=>[g.t,...verdict(g)])});
     try{await navigator.clipboard.writeText(t);ev.target.textContent='Copied'}catch{ev.target.textContent='Copy failed'}}}
 $('yes').onclick=()=>answer(true);$('no').onclick=()=>answer(false);$('skip').onclick=()=>answer(null);$('undo').onclick=undo;
 $('tog').onclick=()=>{const r=document.body.classList.toggle('res');$('tog').textContent=r?'Swipe':'Results';if(r)results()};
