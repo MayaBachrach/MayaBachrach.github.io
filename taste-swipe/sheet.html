@@ -4,8 +4,10 @@
 const q=new URLSearchParams(location.search),s=document.getElementById('s'),c=document.getElementById('c'),W=60,H=72,cols=Math.floor(innerWidth/W),rows=Math.floor((innerHeight-18)/H);
 c.width=cols*W;c.height=rows*H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
 const hash=t=>{let h=2166136261;for(const k of t)h=Math.imul(h^k.charCodeAt(0),16777619)>>>0;return h>>>0};
-const get=(p,i)=>new Promise(d=>{const n='sh'+i;window[n]=r=>d(r?.data?.pins||[]);const e=document.createElement('script');e.onerror=()=>d([]);setTimeout(()=>d([]),9000);e.src='https://widgets.pinterest.com/v3/pidgets/'+p+'/pins/?callback='+n;document.head.append(e)});
-(async()=>{let src;if(q.has('me')){const b=new Set(),u=await get('users/mayaba4',999);u.forEach(p=>p.board?.url&&b.add(p.board.url));src=[...b].map(z=>'boards'+z.replace(/\/$/,''));var all=u}
+const get=(p,i)=>new Promise(d=>{const n='sh'+i;window[n]=r=>d(r?.data?.pins||(Array.isArray(r?.data)?r.data:[]));const e=document.createElement('script');e.onerror=()=>d([]);setTimeout(()=>d([]),9000);e.src='https://widgets.pinterest.com/v3/pidgets/'+(p.startsWith('INFO')?'pins/info/?pin_ids='+p.slice(4)+'&':p+'/pins/?')+'callback='+n;document.head.append(e)});
+(async()=>{let src,all=[];if(q.has('me')){const b=new Set(),u=await get('users/mayaba4',999);u.forEach(p=>p.board?.url&&b.add(p.board.url));src=[...b].map(z=>'boards'+z.replace(/\/$/,''));all=u}
+  else if(q.has('old')){src=[];all=[];const ids=(await(await fetch('index.html')).text()).match(/^\d{12,}(?=\|)/gm);for(let i=0;i<ids.length;i+=20){all=all.concat(await get('INFO'+ids.slice(i,i+20).join(','),900+i))}}
+  else if(q.has('m')){all=[];src=(await(await fetch('measure.txt?t='+Date.now())).text()).split('\n').filter(Boolean).slice(+q.get('from'),+q.get('from')+(+q.get('n')||6))}
   else{all=[];src=(await(await fetch('boards.txt?t='+Date.now())).text()).split('\n').filter(l=>l&&l[0]!=='#').map(l=>'boards/'+l.split('|')[2].trim()).slice(+q.get('from'),+q.get('from')+(+q.get('n')||7))}
   const cnt=[];for(const[i,p]of src.entries()){const r=await get(p,i);cnt.push(r.length);all=all.concat(r);await new Promise(d=>setTimeout(d,1200))}
   const seen=new Set(),L=all.filter(p=>p.images?.['236x']?.url?.startsWith('https://i.pinimg.com/')&&!seen.has(p.id)&&seen.add(p.id)).slice(0,cols*rows);let bad=0;
