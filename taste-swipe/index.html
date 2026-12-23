@@ -216,7 +216,7 @@ function choose(){let pool=BOARDS.filter(b=>b.pins?.length);if(!pool.length)retu
   const awake=pool.filter(b=>!resting(b.path));if(awake.length)pool=awake;
   const near=[...showing(),...queue].slice(-9),kn=k=>near.filter(e=>e.k[0]===k).length,cn=c=>near.filter(e=>e.c===c).length;
   const room=b=>kn(b.k)<2&&cn(b.c)<3,free=pool.filter(room);
-  const wild=since>=[5,2,1][LEVEL]||Math.random()<[.12,.34,.5][LEVEL];let b,p;
+  const wild=since>=[5,3,1][LEVEL]||Math.random()<[.12,.28,.45][LEVEL];let b,p;
   if(wild){if(!free.length&&BOARDS.some(b=>b.state==='new'))return null;const from=free.length?free:pool,t=Math.random()<.45&&toTest(from),mix=from.filter(b=>b.c==='random');
     if(t)b=t;else if(mix.length&&Math.random()<.4)b=any(mix);
     else{const v=vibes(),fresh=from.filter(b=>(v[b.k]?.n||0)<2);b=any(fresh.length?fresh:from.sort((x,y)=>rate('b:'+x.path)[1]-rate('b:'+y.path)[1]).slice(0,8))}
