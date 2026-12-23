@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Look</title>
+<style>body{margin:0;font:14px system-ui;background:#fff}#g{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:4px}#g img{width:100%;height:230px;object-fit:cover;display:block}</style></head><body>
+<!-- Helper: shows public Pinterest feeds as a contact sheet (?p=users/name or boards/name/board) and, with &ai=1, tests the image model. -->
+<p id="s">Loading</p><div id="g"></div>
+<script>
+const q=new URLSearchParams(location.search),path=q.get('p')||'';let first;
+window.lookCb=async r=>{const pins=r?.data?.pins||[];document.getElementById('s').textContent=pins.length+' pins '+(r?.data?.user?.pin_count||'');
+  for(const p of pins){const u=p.images?.['564x']?.url;if(!u?.startsWith('https://i.pinimg.com/'))continue;const i=new Image();i.src=u.replace('/564x/','/236x/');i.alt=(p.description||'').slice(0,80);document.getElementById('g').append(i)}
+  if(q.get('ai'))test(pins.slice(0,4).map(p=>p.images['564x'].url.replace('/564x/','/236x/')))};
+if(/^(users\/[\w-]+|boards\/[\w-]+\/[^\/?#]+)$/.test(path)){const s=document.createElement('script');s.src='https://widgets.pinterest.com/v3/pidgets/'+path+'/pins/?callback=lookCb';document.head.append(s)}
+async function test(urls){const o=document.getElementById('s'),t0=performance.now(),log=m=>o.textContent+=' | '+m+' '+Math.round(performance.now()-t0)+'ms';
+  try{const blob=await(await fetch(urls[0],{mode:'cors'})).blob();log('image readable '+blob.size)}catch(e){log('image NOT readable: '+e.message)}
+  try{const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6');log('library');
+    const m='Xenova/mobileclip_s0',P=await T.AutoProcessor.from_pretrained(m),V=await T.CLIPVisionModelWithProjection.from_pretrained(m,{dtype:q.get('d')||'q8'});log('model');
+    const E=[];for(const u of urls){const im=await T.RawImage.read(u),r=await V(await P(im)),e=(r.image_embeds||Object.values(r)[0]).normalize().tolist()[0];E.push(e)}log('4 pictures, size '+E[0].length);
+    o.textContent+=' | similarity '+E.slice(1).map(e=>e.reduce((s,x,i)=>s+x*E[0][i],0).toFixed(2))}catch(e){log('model failed: '+e.message)}}
+</script></body></html>
