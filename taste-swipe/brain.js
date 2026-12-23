@@ -16,11 +16,12 @@ function note(i,like){const{n}=EYE,arr=like?EYE.L:EYE.N,T=like?TL:TN,g=LAB.g,so=
 // remember what she loved and what she passed on
 function recall(){const n=EYE.n;EYE.L=new Float32Array(n*TL);EYE.N=new Float32Array(n*TN);EYE.SL=new Float32Array(n);EYE.SN=new Float32Array(n);EYE.T=new Float32Array(n);EYE.cl=EYE.cn=0;EYE.loved=[];let a=0,b=0;
   for(let q=log.length-1;q>=0;q--){const s=log[q],i=ei(s);if(i===undefined||s.like===null)continue;if(s.like){if(a++<260){note(i,true);EYE.loved.push([i,(s.wt===2?2:1)*(.35+.65*Math.exp(-a/40))])}}else if(b++<350)note(i,false)}
-  EYE.loved.reverse();if(LAB.g.own)for(const i of EYE.mine)note(i,true)}
+  for(const x of EYE.extra||[]){const i=ei(x);if(i!==undefined)note(i,x.like)}EYE.loved.reverse();if(LAB.g.own)for(const i of EYE.mine)note(i,true)}
 // the lessons: [pic, loved?, weight], newest answers first
 function lessons(g,ans){const R=[];let ny=0,nn=0,likes=0;for(const x of ans)likes+=x.y;
   if(g.own)for(const i of EYE.mine)R.push([i,1,g.own/(g.own+likes)]);
   for(let q=ans.length-1,age=1;q>=0&&R.length<1700;q--,age++){const x=ans[q];R.push([x.i,x.y,(x.y?x.w:x.w*(x.w<.6?g.un:1))*(.4+Math.exp(-age/(x.y?g.hl:g.hn)))])}
+  for(const x of EYE.extra||[]){const i=ei(x);if(i!==undefined)R.push([i,x.like?1:0,x.wt*.7])}
   for(let q=0;q<250;q++)R.push([(q*2654435761>>>0)%EYE.n,0,.12]);
   for(const x of R)x[1]?ny+=x[2]:nn+=x[2];for(const x of R)x[2]*=.5/((x[1]?ny:nn)||1);return R}
 const dials=g=>{const{D,Q}=EYE,c=new Float32Array(D);for(let d=0;d<D;d++)c[d]=d<Q?g.gl:d<D-15?g.gt:g.gc;return c};
@@ -99,7 +100,7 @@ onmessage=e=>{const m=e.data;work=work.then(async()=>{
   if(m.eyes){const b=m.eyes,D=m.D,sz=D+5,n=b.byteLength/sz|0,dv=new DataView(b),i8=new Int8Array(b),X=new Float32Array(n*D),src=new Uint8Array(n),ix=new Map(),mine=[];
     for(let i=0;i<n;i++){ix.set(dv.getUint32(i*sz,true),i);src[i]=i8[i*sz+4]&255;if(src[i]===254)mine.push(i);for(let d=0;d<D;d++)X[i*D+d]=i8[i*sz+5+d]/200}
     Object.assign(EYE,{D,Q:m.Q,n,X,src,ix,mine,on:true});if(m.lab?.g)LAB=m.lab}
-  if(m.log){log=m.log;recall();study();tell();
+  if(m.log){log=m.log;EYE.extra=m.extra;recall();study();tell();
     // then compare with everything older, to catch the same picture posted twice
     const old=log.filter(s=>s.like!==null).map(ei).filter(i=>i!==undefined).slice(0,-400);for(let q=0;q<old.length;q++){for(let j=0;j<EYE.n;j++)if(j!==old[q]&&EYE.T[j]<.9){const c=cos(old[q],j);if(c>EYE.T[j])EYE.T[j]=c}if(q%40===39)await pause()}
     if(old.length)tell()}

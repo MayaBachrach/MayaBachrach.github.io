@@ -190,14 +190,16 @@ const vk=t=>{let h=2166136261;for(const k of t)h=Math.imul(h^k.charCodeAt(0),167
 let LAB=null;try{LAB=JSON.parse(localStorage.getItem('taste-swipe-lab'))}catch{}
 const LABSAVE=()=>{try{localStorage.setItem('taste-swipe-lab',JSON.stringify(LAB))}catch{}};
 const short=s=>({id:s.id,like:s.like,wt:s.wt,t:s.t,nu:s.nu});
-const tellAll=()=>EYE.w.postMessage({log:log.map(short)});
-async function openEyes(){try{const[j,b]=await Promise.all([fetch('eyes.json').then(r=>r.json()),fetch('eyes.bin').then(r=>r.arrayBuffer())]);
+// what she chose in Taste levels teaches this game too
+function levels(){try{const l=JSON.parse(localStorage.getItem('taste-levels-v1')).lv,o=[];for(const k of['angles','materials','media'])for(const x of l[k]?.seen||[]){const y=l[k].pick.includes(x);o.push({id:(k==='materials'?'m:':'')+x,like:y,wt:l[k].best?.includes(x)?2:y?1:.5})}return o}catch{return[]}}
+const tellAll=()=>EYE.w.postMessage({log:log.map(short),extra:levels()});
+async function openEyes(){try{const[j,b]=await Promise.all([fetch('eyes.json').then(r=>r.json()),fetch('eyes.bin?v=2').then(r=>r.arrayBuffer())]);
   const D=j.d,Q=j.v,sz=D+5,n=b.byteLength/sz|0,dv=new DataView(b),i8=new Int8Array(b),X=new Float32Array(n*Q),src=new Uint8Array(n),about=new Uint8Array(n),ix=new Map(),mine=[];
   for(let i=0;i<n;i++){ix.set(dv.getUint32(i*sz,true),i);src[i]=i8[i*sz+4]&255;if(src[i]===254)mine.push(i);for(let d=0;d<Q;d++)X[i*Q+d]=i8[i*sz+5+d]/200;let m=-999;for(let d=Q;d<D-15;d++){const v=i8[i*sz+5+d];if(v>m){m=v;about[i]=d-Q}}}
   Object.assign(EYE,{Q,n,X,about,src,ix,mine,feeds:j.feeds,shown:new Set(mine),loved:[]});
   let a=0;for(let q=log.length-1;q>=0;q--){const s=log[q],i=ix.get(vk(s.id));if(i===undefined)continue;EYE.shown.add(i);if(s.like&&a++<260)EYE.loved.unshift([i,(s.wt===2?2:1)*(.35+.65*Math.exp(-a/40))])}
   for(const f of j.feeds)if(!BOARDS.some(b=>b.path===f))BOARDS.push({c:f,k:f,path:f,pins:null,state:'new',seenBefore:true});
-  EYE.w=new Worker('brain.js?v=12');
+  EYE.w=new Worker('brain.js?v=14');
   await new Promise((ok,no)=>{EYE.w.onerror=no;setTimeout(()=>no(Error('slow')),30000);EYE.w.onmessage=e=>{const m=e.data;if(m.lab){LAB=m.lab;LABSAVE();slim();return}Object.assign(EYE,m);if(!EYE.on){EYE.on=true;ok()}else{refocus();refill()}};EYE.w.postMessage({eyes:b,D,Q,lab:LAB},[b]);tellAll()})
   }catch(e){console.warn('eyes closed',e)}}
 const ei=e=>EYE.on?EYE.ix.get(vk(e.id)):undefined;
@@ -383,7 +385,7 @@ function results(){learn();const L=log.filter(s=>s.like),N=log.filter(s=>s.like=
   $('res').innerHTML=`<p><b>${L.length}</b> liked, <b>${N.length}</b> nope. Saved on this phone.</p>
   ${(q=>q.length>2?`<p>Surprises: you liked <b>${q.filter(s=>s.like).length}</b> of ${q.length}.</p>`:'')(log.filter(s=>s.sur&&s.like!==null))}${(x=>x.n>8?`<p>New to you: you loved <b>${Math.round(100*x.nr)}%</b>. Familiar: <b>${Math.round(100*x.or)}%</b>.</p>`:'')(newStats())}<h2>How random should it be?</h2><p>${['Less','Normal','Wild'].map((t,i)=>`<button class="lv" data-l="${i}" style="margin-right:8px;${i===LEVEL?'background:#1d0b16;color:#fff':''}">${t}</button>`).join('')}</p><h2>Vibes</h2>${bars('k:',1.5)}<h2>Colours</h2>${bars('h:',2.5)}
   <h2>Liked pins</h2><div id="likes">${L.filter(s=>s.img).reverse().map(s=>`<a target="_blank" rel="noopener" href="https://www.pinterest.com/pin/${esc(s.id)}/"><img loading="lazy" alt="Liked pin, ${esc(s.c)}" src="${esc(s.img)}"></a>`).join('')||'<p>New likes show here.</p>'}</div>
-  <h2>For Claudia</h2><button id="copy">Copy my taste</button>`;
+  <p style="margin-top:20px"><a class="btn" href="../taste-levels/">Taste levels</a></p><h2>For Claudia</h2><button id="copy">Copy my taste</button>`;
   document.querySelectorAll('.lv').forEach(b=>b.onclick=()=>{LEVEL=+b.dataset.l;try{localStorage.setItem('taste-swipe-level',LEVEL)}catch{}results()});
   $('copy').onclick=async ev=>{const sum=p=>Object.fromEntries(Object.entries(M).filter(([k])=>k.startsWith(p)).map(([k,x])=>[k.slice(2),[+x.y.toFixed(1),+x.n.toFixed(1)]]));
     const t=JSON.stringify({liked:L.map(s=>s.id),nope:N.length,lab:LAB?.hist,way:LAB?.g,categories:sum('c:'),styles:sum('k:'),colours:sum('h:'),last:log.slice(-400).filter(s=>s.like!==null).map(s=>(s.like?'+':'-')+s.id).join(' '),boards:sum('b:'),guesses:GUESSES.map(g=>[g.t,...verdict(g)])});

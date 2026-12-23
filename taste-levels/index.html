@@ -20,7 +20,7 @@ h1{font-size:38px;line-height:1;letter-spacing:-.03em}h2{font-size:25px;line-hei
 .t{position:relative;display:block;width:100%;border-radius:12px;background:#fff;aspect-ratio:var(--ar,1);transition:transform .15s}
 .t>.in{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
 .t[aria-pressed=true]{transform:scale(.93)}.t[aria-pressed=true]:after{content:"";position:absolute;inset:-6px;border:5px solid var(--hit);border-radius:17px}
-.t img{width:100%;height:100%;object-fit:cover;display:block}.m img{position:absolute;inset:0;object-fit:contain;padding:4%}.m{background:#e2e0dc}
+.t img{width:100%;height:100%;object-fit:cover;display:block}.m img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:4%}.m{background:#e2e0dc}
 .f{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;color:#111;line-height:1.02;white-space:nowrap}
 .f span{display:block}.fx{align-items:stretch;justify-content:space-between;padding:9% 8%;text-align:left}.fx .s{white-space:normal;line-height:1.25}.fx .h{text-align:right}
 #bar{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:none;background:linear-gradient(transparent,var(--paper) 30%)}body.p #bar{display:block}
@@ -34,7 +34,7 @@ h1{font-size:38px;line-height:1;letter-spacing:-.03em}h2{font-size:25px;line-hei
 <main id="home"></main>
 <main id="play"><div class="top"><button id="exit">All levels</button><div class="steps" id="steps" aria-hidden="true"></div></div><h2 id="ask"></h2><div id="g"></div></main>
 <div id="bar"><button id="next">Next</button></div>
-<script src="data.js?v=1"></script>
+<script src="data.js?v=2"></script>
 <script>
 {const $=i=>document.getElementById(i),KEY='taste-levels-v1',esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let S={lv:{},g:[]};try{S=JSON.parse(localStorage.getItem(KEY))||S}catch{}
@@ -64,7 +64,7 @@ const IMG={};let cb=0;
 function pins(ids){const need=ids.filter(i=>!IMG[i]);if(!need.length)return Promise.resolve();const part=[];for(let i=0;i<need.length;i+=20)part.push(need.slice(i,i+20));
   return Promise.all(part.map(p=>new Promise(ok=>{const n='lvCb'+(++cb),e=document.createElement('script'),end=()=>{clearTimeout(t);e.remove();ok()},t=setTimeout(end,9000);window[n]=r=>{for(const x of Array.isArray(r?.data)?r.data:[]){const u=x.images?.['236x']?.url;if(u?.startsWith('https://i.pinimg.com/'))IMG[x.id]=u}end()};e.onerror=end;e.src='https://widgets.pinterest.com/v3/pidgets/pins/info/?pin_ids='+p.join(',')+'&callback='+n;document.head.append(e)})))}
 const face=new Set;function font(k){if(!face.has(k)){face.add(k);const f=new FontFace(k,`url(fonts/${k}.woff2)`);document.fonts.add(f);f.load().then(refit,()=>{})}return`font-family:'${k}'`}
-let fitT;function refit(){clearTimeout(fitT);fitT=setTimeout(()=>document.querySelectorAll('[data-fit]').forEach(e=>{const box=e.closest('.in,#poster');if(!box)return;const max=box.clientWidth*(+e.dataset.fit),hi=box.clientHeight*(+e.dataset.h||.42);if(!max)return;e.style.fontSize='40px';const w=e.scrollWidth&&getW(e),k=40*max/(w||1);e.style.fontSize=Math.min(k,hi)+'px'}),30)}
+let fitT;function refit(){clearTimeout(fitT);fitT=setTimeout(()=>document.querySelectorAll('[data-fit]').forEach(e=>{const box=e.closest('.in,#poster');if(!box)return;const max=box.clientWidth*(+e.dataset.fit),hi=box.clientHeight*(+e.dataset.h||.42);if(!max)return;e.style.fontSize='40px';e.style.display=getComputedStyle(e).display==='inline'?'inline-block':e.style.display;const w=getW(e),k=40*max/(w||1);e.style.fontSize=Math.min(k,hi)+'px'}),30)}
 const getW=e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().width/(e.closest('.t')&&e.closest('.t').getAttribute('aria-pressed')==='true'?.93:1)};
 const mat=(a,b)=>`<div class="in m"><img alt="" src="mat/${KIT.slug[b]}_b.webp"><img alt="" src="mat/${KIT.slug[a]}_r.webp"></div>`;
 const fitS=(t,k,w,h,x='')=>`<span data-fit="${w}" data-h="${h}" style="${k?font(k)+';':''}width:max-content;${x}">${t}</span>`;
@@ -145,8 +145,8 @@ async function winners(){run=null;big=true;const b=best(lv.id);if(lv.kind==='pin
   $('again').onclick=()=>{S.lv[lv.id]={};save();open(lv.id)};const n=LV.find(l=>!L(l.id).best);$('next').disabled=false;$('next').textContent=n?'Next level: '+n.t:'See it all together';refit();scrollTo(0,0)}
 function poster(){const p=(best('palettes')[0]||'').split('-'),f=(best('fontmix')[0]||'').split('+'),m=best('matmix')[0]||best('materials')[0];if(p.length<5||f.length<3||!m)return'';const c=lab(p[0])[0]>.6?'#121212':'#F6F1E7',near=p.slice(1).map(x=>[Math.abs(lab(x)[0]-lab(p[0])[0]),x]).sort((a,b)=>b[0]-a[0])[0],ink=near[0]>.35?'#'+near[1]:c,[a,b]=m.split('+');
   return`<div id="poster" style="background:#${p[0]};color:${ink}"><svg viewBox="0 0 80 100" style="position:absolute;inset:0" aria-hidden="true"><circle cx="40" cy="51" r="34" fill="#${p[1]}"/><path d="M0 77h80v23H0z" fill="#${p[2]}" opacity="${Math.abs(lab(p[2])[0]-lab(ink.slice(1))[0])>.3?1:0}"/></svg><div class="a">${fitS('Good Noise',f[0],.88,.2)}</div>${mat(a,b||a)}<div class="h" dir="rtl">${fitS('רעש טוב',f[2],.6,.16)}</div></div><p>Your best palette, fonts and materials in one place.</p>`}
-function home(){run=null;big=false;document.body.classList.remove('p');const n=LV.find(l=>!L(l.id).best),g=S.g.reduce((a,x)=>[a[0]+x.ok,a[1]+x.all],[0,0]);
-  $('home').innerHTML=`<h1>Taste levels</h1><p>${n?'First pick a lot. Then keep only the best. Later levels are mixed from what you kept.':'All nine levels done. This is what you kept.'}</p>`+LV.map((l,i)=>`<button class="lv${l===n?' now':''}" data-l="${l.id}"><i>${i+1}</i><span>${l.t}</span><span class="mini">${l.kind==='pin'||l.kind==='fmix'?'':best(l.id).slice(0,3).map(x=>`<span class="t" style="width:38px">${T[l.kind](x)}</span>`).join('')}</span></button>`).join('')+poster()+(g[1]>150?`<p>My hidden guesses were right ${Math.round(100*g[0]/g[1])}% of the time. Luck would be 50%.</p>`:'')+'<p><a href="../taste-swipe/">Taste swipe</a></p>';
+function home(){run=null;big=false;document.body.classList.remove('p');const n=LV.find(l=>!L(l.id).best);
+  $('home').innerHTML=`<h1>Taste levels</h1><p>${n?'First pick a lot. Then keep only the best. Later levels are mixed from what you kept.':'All nine levels done. This is what you kept.'}</p>`+LV.map((l,i)=>`<button class="lv${l===n?' now':''}" data-l="${l.id}"><i>${i+1}</i><span>${l.t}</span><span class="mini">${l.kind==='pin'||l.kind==='fmix'?'':best(l.id).slice(0,3).map(x=>`<span class="t" style="width:38px">${T[l.kind](x)}</span>`).join('')}</span></button>`).join('')+poster()+'<p><a href="../taste-swipe/">Taste swipe</a></p>';
   $('home').querySelectorAll('.lv').forEach(b=>b.onclick=()=>open(b.dataset.l));refit();scrollTo(0,0)}
 $('exit').onclick=home;addEventListener('resize',refit);know();home()}
 </script></body></html>
