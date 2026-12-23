@@ -192,9 +192,9 @@ const LABSAVE=()=>{try{localStorage.setItem('taste-swipe-lab',JSON.stringify(LAB
 const short=s=>({id:s.id,like:s.like,wt:s.wt,t:s.t,nu:s.nu});
 const tellAll=()=>EYE.w.postMessage({log:log.map(short)});
 async function openEyes(){try{const[j,b]=await Promise.all([fetch('eyes.json').then(r=>r.json()),fetch('eyes.bin').then(r=>r.arrayBuffer())]);
-  const D=j.d,Q=j.v,sz=D+5,n=b.byteLength/sz|0,dv=new DataView(b),i8=new Int8Array(b),X=new Float32Array(n*Q),src=new Uint8Array(n),ix=new Map(),mine=[];
-  for(let i=0;i<n;i++){ix.set(dv.getUint32(i*sz,true),i);src[i]=i8[i*sz+4]&255;if(src[i]===254)mine.push(i);for(let d=0;d<Q;d++)X[i*Q+d]=i8[i*sz+5+d]/200}
-  Object.assign(EYE,{Q,n,X,src,ix,mine,feeds:j.feeds,shown:new Set(mine),loved:[]});
+  const D=j.d,Q=j.v,sz=D+5,n=b.byteLength/sz|0,dv=new DataView(b),i8=new Int8Array(b),X=new Float32Array(n*Q),src=new Uint8Array(n),about=new Uint8Array(n),ix=new Map(),mine=[];
+  for(let i=0;i<n;i++){ix.set(dv.getUint32(i*sz,true),i);src[i]=i8[i*sz+4]&255;if(src[i]===254)mine.push(i);for(let d=0;d<Q;d++)X[i*Q+d]=i8[i*sz+5+d]/200;let m=-999;for(let d=Q;d<D-15;d++){const v=i8[i*sz+5+d];if(v>m){m=v;about[i]=d-Q}}}
+  Object.assign(EYE,{Q,n,X,about,src,ix,mine,feeds:j.feeds,shown:new Set(mine),loved:[]});
   let a=0;for(let q=log.length-1;q>=0;q--){const s=log[q],i=ix.get(vk(s.id));if(i===undefined)continue;EYE.shown.add(i);if(s.like&&a++<260)EYE.loved.unshift([i,(s.wt===2?2:1)*(.35+.65*Math.exp(-a/40))])}
   for(const f of j.feeds)if(!BOARDS.some(b=>b.path===f))BOARDS.push({c:f,k:f,path:f,pins:null,state:'new',seenBefore:true});
   EYE.w=new Worker('brain.js?v=12');
@@ -218,8 +218,10 @@ function take(b,p){b.pins.splice(b.pins.indexOf(p),1);return p}
 function seed(){const a=EYE.loved,all=[...a,...EYE.mine.map(i=>[i,Math.max(.08,.6*Math.exp(-a.length/60))])];let t=Math.random()*all.reduce((s,x)=>s+x[1],0);for(const[i,w]of all)if((t-=w)<=0)return i;return all[0][0]}
 const nearby=()=>[...log.slice(-45),...showing(),...queue].slice(-63).map(ei).filter(i=>i!==undefined);
 const ALIKE=.5,TWIN=.88;
+// sources that turned out to be mostly adverts and how-to covers
+const ADS=/^@?(zeka_design|womanclubonline1|jullysplace|gatheredcolorstudio|esycollegelife|gamacom|weekendpins)(\/|$)/;
 // one pic at a time: usually close to one of her tastes, sometimes unlike anything she has loved
-function see(){const pool=[],blind=[];for(const b of BOARDS)if(b.pins?.length)for(const p of b.pins){const i=ei(p);if(i===undefined)blind.push([b,p]);else if(!EYE.shown.has(i)&&EYE.twin[i]<TWIN)pool.push([b,p,i])}
+function see(){const pool=[],blind=[];for(const b of BOARDS)if(b.pins?.length)for(const p of b.pins){const i=ei(p);if(i===undefined)blind.push([b,p]);else if(!EYE.shown.has(i)&&EYE.twin[i]<TWIN&&!ADS.test(b.path))pool.push([b,p,i])}
   if(blind.length&&(!pool.length||Math.random()<.06)){const[b,p]=any(blind);p.sur=true;return take(b,p)}
   if(!pool.length)return null;
   const near=nearby(),same=i=>{let m=0;for(const j of near){const c=cos(i,j);if(c>m)m=c}return m},recent=[...log.slice(-9),...showing(),...queue].slice(-18),from={};for(const e of recent)from[e.b]=(from[e.b]||0)+1;
@@ -230,17 +232,18 @@ function see(){const pool=[],blind=[];for(const b of BOARDS)if(b.pins?.length)fo
   if(!want?.length){let s=seed();for(let q=0;q<6&&near.some(j=>cos(j,s)>ALIKE);q++)s=seed();want=pool.map(x=>[EYE.fin[x[2]]+2.2*cos(x[2],s)+Math.random()*.4,x])}
   // best first, stop at the first one that does not look like something recent
   want=want.map(([v,x])=>[v-.7*(from[x[0].path]||0),x]).sort((a,b)=>b[0]-a[0]);let best=want[0][1],low=9;
-  for(const[,x]of want.slice(0,260)){const m=same(x[2]);if(m<low){low=m;best=x}if(m<ALIKE-.12)break}
+  const nine=near.slice(-9),wide=near.slice(-27),topic=i=>.6*nine.filter(j=>EYE.about[j]===EYE.about[i]).length+.2*Math.max(0,wide.filter(j=>EYE.about[j]===EYE.about[i]).length-1);
+  for(const[,x]of want.slice(0,400)){const m=same(x[2])+topic(x[2]);if(m<low){low=m;best=x}if(m<ALIKE-.12)break}
   since=wild?0:since+1;const[b,p,i]=best;EYE.shown.add(i);p.sur=wild;p.nu=fam(i)<=EYE.newLine?1:0;if(wild)p.way=way;return take(b,p)}
 // which source to open next: the one holding the most unseen pics she should love
 function bestFeed(fresh){const v=EYE.feeds.map(()=>[]);for(let i=0;i<EYE.n;i++)if(EYE.src[i]<250&&!EYE.shown.has(i))v[EYE.src[i]].push(EYE.fin[i]);
   const m=new Map(EYE.feeds.map((f,q)=>[f,v[q].sort((a,b)=>b-a).slice(0,8).reduce((s,x)=>s+x,0)/8]));
-  return fresh.map(b=>[m.get(b.path)??-9,b]).sort((x,y)=>y[0]-x[0])[0][1]}
+  return fresh.map(b=>[ADS.test(b.path)?-99:m.get(b.path)??-9,b]).sort((x,y)=>y[0]-x[0])[0][1]}
 function giveBack(e){const b=BOARDS.find(b=>b.path===e.b);if(!b?.pins)return;EYE.shown.delete(ei(e));b.pins.push(e)}
 function refocus(){const v=e=>{const i=ei(e);return i===undefined?0:EYE.fin[i]};
   const sur=queue.filter(e=>e.sur),rest=queue.filter(e=>!e.sur).sort((a,b)=>v(b)-v(a));if(rest.length>12)rest.splice(-8).forEach(giveBack);
   const out=[];while(rest.length||sur.length)out.push(...rest.splice(0,sur.length?Math.round(9/newCount())-1:rest.length),...sur.splice(0,1));queue=out}
-async function related(e,n){const s=ei(e);if(s===undefined)return;const pool=[];for(const b of BOARDS)for(const p of b.pins||[]){const i=ei(p);if(i===undefined||EYE.shown.has(i)||EYE.twin[i]>TWIN)continue;const c=cos(i,s);if(c<.62)pool.push([c+.08*EYE.fin[i],b,p,i])}
+async function related(e,n){const s=ei(e);if(s===undefined)return;const pool=[];for(const b of BOARDS)for(const p of b.pins||[]){const i=ei(p);if(i===undefined||EYE.shown.has(i)||EYE.twin[i]>TWIN)continue;const c=cos(i,s);if(c<.62&&!ADS.test(b.path))pool.push([c+.08*EYE.fin[i],b,p,i])}
   for(const[,b,p,i]of pool.sort((x,y)=>y[0]-x[0]).slice(0,n)){take(b,p);EYE.shown.add(i);if(seen.has(p.id)||seen.has(p.img))continue;seen.add(p.id);seen.add(p.img);p.sur=false;p.nu=fam(i)<=EYE.newLine?1:0;if(await ready(p)){queue.splice(Math.min(queue.length,12),0,p)}}}
 let loads=1;
 async function loadBoard(){
@@ -334,6 +337,8 @@ function showGrid(){
   if(queue.length<9&&!(over&&queue.length)){if(!deck.querySelector('.end'))deck.insertAdjacentHTML('beforeend',`<div class="card end"><h2>${over?'No more pins right now':'Finding pics for you'}</h2><p>${over?'Pinterest may not be answering. Reload to try again.':'A few seconds.'}</p></div>`);return}
   // hard rule: every screen has at least two pics unlike anything she has loved, placed anywhere on it
   if(EYE.on){const has=()=>queue.slice(0,9).filter(e=>e.nu).length;while(has()<2){const j=queue.findIndex((e,i)=>i>8&&e.nu);if(j<0)break;let i=8;while(i>=0&&(queue[i].nu||queue[i].way))i--;if(i<0)i=8;[queue[i],queue[j]]=[queue[j],queue[i]]}
+    for(let i=1;i<9&&i<queue.length;i++){const a=e=>{const v=ei(e);return v===undefined?-1-Math.random():EYE.about[v]},used=queue.slice(0,9).filter((_,q)=>q!==i).map(a);if(!used.includes(a(queue[i])))continue;
+      const j=queue.findIndex((e,q)=>q>8&&!used.includes(a(e))&&(!queue[i].nu||e.nu));if(j>0)[queue[i],queue[j]]=[queue[j],queue[i]]}
     const top=queue.splice(0,9).sort(()=>Math.random()-.5);queue.unshift(...top)}
   grid=queue.splice(0,9);picks=grid.map(()=>0);
   deck.innerHTML='<div id="grid">'+grid.map((e,i)=>`<button data-i="${i}" data-s="0" aria-label="Picture ${i+1}"><img alt="" decoding="async" src="${esc(small(e.img))}"><b></b></button>`).join('')+'</div>';
