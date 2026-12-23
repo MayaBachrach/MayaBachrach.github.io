@@ -98,3 +98,74 @@ he-rubikspraypaint: Copyright 2020 The Rubik Filtered Project Authors (https://g
 he-rubikstorm: Copyright 2020 The Rubik Filtered Project Authors (https://github.com/NaN-xyz/Rubik-Filtered) [OFL]
 he-rubikvinyl: Copyright 2020 The Rubik Filtered Project Authors (https://github.com/NaN-xyz/Rubik-Filtered) [OFL]
 he-rubikwetpaint: Copyright 2020 The Rubik Filtered Project Authors (https://github.com/NaN-xyz/Rubik-Filtered) [OFL]
+--- From other designers (letters cut down to the ones this page needs)
+he-aharoni: Copyright (c) 2002-2024 by Maxim Iorsh (iorsh@users.sourceforge.net). Distributed under the terms of GNU Gener [GPL and GPL+FE] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Culmus Project (GPL and GPL+FE)/Maxim Iorsh (GPL)/Basic Fonts/Aharoni/AharoniCLM-Bold.otf
+he-paskol: Creative Commons 3.0 by-nc-sa [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Printer Killer (OFL)/paskol/Paskol.ttf
+he-asakim: Printer Killer [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Printer Killer (OFL)/asakim/Asakim Bold.ttf
+he-dragon: Creative Commons 3.0 by-nc-sa [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Printer Killer (OFL)/dragon/Dragon.ttf
+he-nehama: Creative Commons 3.0 by-nc-sa [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Printer Killer (OFL)/nehama/Nehama.ttf
+he-drugulin: Copyright (c) 2002-2023 by Maxim Iorsh (iorsh@users.sourceforge.net). Distributed under the terms of GNU Gener [GPL and GPL+FE] source: github.com/aharonium/fonts: Fonts/Hebrew Letters with Vowels (no cantillation)/Culmus Project (GPL and GPL+FE)/Maxim Iorsh (GPL)/Basic Fonts/Drugulin/DrugulinCLM-Bold.otf
+he-ellinia: Copyright (c) 2003-2004 by Maxim Iorsh (iorsh@users.sourceforge.net). Distributed under the terms of GNU Gener [GPL and GPL+FE] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Culmus Project (GPL and GPL+FE)/Maxim Iorsh (GPL)/Basic Fonts/Ellinia/ElliniaCLM-BoldItalic.otf
+he-yehuda: Copyright (c) 2004 by Maxim Iorsh (iorsh@users.sourceforge.net). Distributed under the terms of GNU General Pu [GPL and GPL+FE] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Culmus Project (GPL and GPL+FE)/Maxim Iorsh (GPL)/Basic Fonts/Yehuda/YehudaCLM-Light.otf
+he-hatkafa: Copyright © 2026 Umar Ben / Ben Nafi. All rights reserved. [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters with Vowels (no cantillation)/XELO Studeo (OFL)/Hatkafa/TTF/Hatkafa-Regular.ttf
+he-migdal: Elad Mizrahi [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Elad Mordechai Mizrahi (GPL and OFL)/migdal-haemeq (OFL)/MigdalFontwin.ttf
+he-miri: Created by Elad Mizrahi and Miri kosov with FontForge 2.0 [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Elad Mordechai Mizrahi (GPL and OFL)/miri (OFL)/Miriwin.ttf
+he-retper: Elad Mizrahi [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Elad Mordechai Mizrahi (GPL and OFL)/retro-perspective (OFL)/RetPer.ttf
+he-stopmotion: Copyright (c) 2010, Elad Mizrahi (http://twitter.com/eladmizrahi | elamizrahi@gmail.com), [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Elad Mordechai Mizrahi (GPL and OFL)/stop-motion (OFL)/Stopmotion.ttf
+he-tnua: Copyright (C) 1999, 2000, 2004 Elad M. Mizrahi  [GPL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Elad Mordechai Mizrahi (GPL and OFL)/tnua-libre (GPL)/Tnua-Libre-Bold.ttf
+he-nachlaot: Copyright 1991, Atech Software, Carlsbad CA  [GPL+FE] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Refoyl Finkl (GPL+FE)/nachlaot/Nachlaot.ttf
+he-refoyl: Created by Raphael Finkel,,, with FontForge 1.0 (http://fontforge.sf.net) [GPL+FE] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Refoyl Finkl (GPL+FE)/refoyl/Refoyl.ttf
+he-neshergadol: Isaac Gantwerk Mayer [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Isaac Gantwerk Mayer (OFL)/Nesher Gadol/NesherGadol.otf
+he-nesherkaton: Isaac Gantwerk Mayer [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Isaac Gantwerk Mayer (OFL)/Nesher Katon/NesherKaton.ttf
+he-noot: Copyright (c) 2012 by Amos Jerbi with Reserved Font Name "Noot". Licensed under the SIL Open Font License, Ver [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Amos Jerbi (OFL)/Noot/Noot.otf
+he-ptilnarrow: Copyright (c) 2012 by Amos Jerbi with Reserved Font Name "Ptil". [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Amos Jerbi (OFL)/Ptil/ptilnarrow-medium-webfont.ttf
+he-ptilwide: Copyright (c) 2012 by Amos Jerbi with Reserved Font Name "Ptil". [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Amos Jerbi (OFL)/Ptil/ptilwide-medium-webfont.ttf
+he-carmela: Copyright (c) 2013 by Nir Yenni. All rights reserved. [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Nir Yenni (OFL)/Carmela/carmelabold.ttf
+he-reuben: Copyright (c) 2026 Baruch Sienna [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters with Vowels (no cantillation)/Baruch Sienna (OFL)/Reuben/Reuben.ttf
+he-vilna: © Ross Ilan Elovitz, 2025 [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Ilan Elovitz (OFL)/RommVilna/RommVilna-Heading.otf
+he-shuneetheavy: Copyright 2006 Michael Cunliffe Thompson. Formerly the font was named MikeHebrew. This work is licensed under  [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters with Vowels (no cantillation)/Cunliffe-Thomspon (OFL)/Shuneet v.2.1/Designer Set/shuneet_heavy_v2.otf
+he-shuneetthin: Copyright 2006 Michael Cunliffe Thompson. Formerly the font was named MikeHebrew. This work is licensed under  [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters with Vowels (no cantillation)/Cunliffe-Thomspon (OFL)/Shuneet v.2.1/Designer Set/shuneet_thin_v2.otf
+he-squarish: Created by Tim Larson with FontForge 2.0 (http://fontforge.sf.net).  Licensed under OFL. [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Christtrekker (OFL)/squarish sans/Squarish Sans CT Regular.ttf
+he-spht: Copyright (c) 2013, Tim Larson. [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Christtrekker (OFL)/lookslikespht/Looks Like S'pht.ttf
+he-felix: Copyright (c) 2012 by felix007. All rights reserved. you can use this font as you like - OFL [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Felix Wasserstein (OFL)/felix007/felix007-medium.ttf
+he-bioutline: Linux Libertine by Philipp H. Poll, [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Philipp Poll (OFL)/Linux Biolinum/Linux-Biolinum-Outline.ttf
+he-bioshadow: Linux Libertine by Philipp H. Poll, [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Philipp Poll (OFL)/Linux Biolinum/Linux-Biolinum-Shadow.ttf
+he-unifont: Copyright (C) 1998-2017 Roman Czyborra, Paul Hardy, Qianqian Fang, Andrew Miller, Johnnie Weaver, David Corbet [GPL+FE] source: github.com/aharonium/fonts: Fonts/Fallback Fonts/GNU (GPL+FE)/unifont-10.0.07.ttf
+he-meldorashi: © 2026 Nathan Gross. Copyright 2024 The Noto Project Authors (https://github.com/notofonts/hebrew) [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters with Vowels (no cantillation)/Nathan Gross (OFL)/MeldoRashi/MeldoRashi.otf
+he-meldosolitreo: © 2026 Nathan Gross. Copyright 2024 The Noto Project Authors (https://github.com/notofonts/hebrew) [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters with Vowels (no cantillation)/Nathan Gross (OFL)/MeldoSolitreo/MeldoSolitreo.otf
+he-stam: COPYRIGHT [GPL+FE] source: github.com/aharonium/fonts: Fonts/Hebrew Letters with Vowels and Cantillation/Sofer Books (GPL+FE)/Culmus Font Improvements/SoferStamAshkenaz/SoferStamAshkenaz.ttf
+he-yehoash: Copyright (c) 03-06-2023, Marnie Manning (margaritkelekh/MarnieRM), [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Marnie Manning (OFL)/E_Yehoash_Esther.ttf
+he-scroll: SIL Open Font License (OFL) [OFL] source: github.com/aharonium/fonts: Fonts/Hebrew Letters only/Dead Sea Scrolls Project (University of Haifa)/Scripta Qumranica Electronica/Eshbal Ratson and Einat Tamir (SIL OFL)/4Q416jan.ttf
+he-mekorot: Copyright 2021 The Mekorot Project Authors (https://github.com/googlefonts/mekorot) [see source] source: github.com/googlefonts/mekorot: fonts/ttf/Mekorot-Bold.ttf
+he-anka: Copyright (c) 2005-2022 by Maxim Iorsh (iorsh@users.sourceforge.net). Distributed under the terms of GNU Gener [GPL (Culmus)] source: github.com/amiad/culmus-fancy-ttf: AnkaCLM-Bold.ttf
+he-comix: Copyright (c) 2004-2022 by Maxim Iorsh (iorsh@users.sourceforge.net). Distributed under the terms of GNU Gener [GPL (Culmus)] source: github.com/amiad/culmus-fancy-ttf: ComixNo2CLM-Bold.ttf
+he-dorian: Copyright (c) 2003-2011 by Maxim Iorsh (maxim.iorsh@gmail.com). Distributed under the terms of GNU General Pub [GPL (Culmus)] source: github.com/amiad/culmus-fancy-ttf: DorianCLM-Book.ttf
+he-gan: Copyright (c) 2004-2022 by Maxim Iorsh (iorsh@users.sourceforge.net). Distributed under the terms of GNU Gener [GPL (Culmus)] source: github.com/amiad/culmus-fancy-ttf: GanCLM-Bold.ttf
+he-gladia: Copyright (c) 2003-2022 by Maxim Iorsh (iorsh@users.sourceforge.net). Distributed under the terms of GNU Gener [GPL (Culmus)] source: github.com/amiad/culmus-fancy-ttf: GladiaCLM-Bold.ttf
+he-horev: Copyright 2011 by Maxim Iorsh (iorsh@users.sourceforge.net). Distributed under the terms of GNU General Public [GPL (Culmus)] source: github.com/amiad/culmus-fancy-ttf: HorevCLM-Heavy.ttf
+he-journal: Copyright 2010 by Maxim Iorsh (iorsh@users.sourceforge.net). Distributed under the terms of GNU General Public [GPL (Culmus)] source: github.com/amiad/culmus-fancy-ttf: JournalCLM-Light.ttf
+he-ktavyad: Copyright (c) 2002-2024 by Maxim Iorsh (iorsh@users.sourceforge.net). Distributed under the terms of GNU Gener [GPL (Culmus)] source: github.com/amiad/culmus-fancy-ttf: KtavYadCLM-BoldItalic.ttf
+he-lulav: Copyright 2022 by Maxim Iorsh (iorsh@users.sourceforge.net). Distributed under the terms of GNU General Public [GPL (Culmus)] source: github.com/amiad/culmus-fancy-ttf: LulavCLM-Bold.ttf
+he-makabi: Copyright 2009 by Yoram Gnat (yoram-gnat@homeil.com). Distributed under the terms of GNU GPL version2 (http:// [GPL (Culmus)] source: github.com/amiad/culmus-fancy-ttf: MakabiYG.ttf
+he-ozrad: Copyright (c) 2003 by Maxim Iorsh (iorsh@users.sourceforge.net). Distributed under the terms of GNU General Pu [GPL (Culmus)] source: github.com/amiad/culmus-fancy-ttf: OzradCLM-Bold.ttf
+he-shmulik: In memory of Shmuel Katz (August 18, 1926 - March 26, 2010) the Israeli artist, ilustrator and cartoonist. Thi [GPL (Culmus)] source: github.com/amiad/culmus-fancy-ttf: ShmulikCLM.ttf
+en-ribes: © 2023, Collletttivo & Luigi Gorlero [OFL] source: github.com: ribes/fonts/Ribes-Black.otf
+en-apfelbrukt: SIL Open Font License [OFL] source: github.com: apfel-grotezk/fonts/ApfelGrotezk-Brukt.otf
+en-apfelsatt: SIL Open Font License [OFL] source: github.com: apfel-grotezk/fonts/ApfelGrotezk-Satt.otf
+en-aujournuitwide: © 2024, Teo Gaudet and Collletttivo [OFL] source: github.com: aujournuit/fonts/Aujournuit-Wide.otf
+en-aujournuitcond: © 2024, Teo Gaudet and Collletttivo [OFL] source: github.com: aujournuit/fonts/Aujournuit-Condensed.otf
+en-spratext: © 2020, Ethan Nakache [OFL] source: github.com: sprat/fonts/Sprat-ExtendedBlack.otf
+en-spratthin: © 2020, Ethan Nakache [OFL] source: github.com: sprat/fonts/Sprat-CondensedThin.otf
+en-ortica: © 2021, Benedetta Bovani & Colllettivo [OFL] source: github.com: ortica/fonts/OrticaLinear-Light.otf
+en-messapia: © 2023, Luca Marsano % Collletttivo [OFL] source: github.com: messapia/fonts/Messapia-Regular.otf
+en-mazius: © 2023, Alberto Casagrande & Collletttivo [OFL] source: github.com: mazius-display/fonts/MaziusDisplay-Extraitalic.otf
+en-steps: copyright missing [OFL] source: github.com: steps-mono/fonts/Steps-Mono-Thin.otf
+en-young: Copyright 2023 The Young Serif Project Authors (https://github.com/noirblancrouge/YoungSerif) [OFL] source: github.com: YoungSerif/fonts/otf/YoungSerif-MediumItalic.otf
+en-blackout: Copyright (c) 2014 by Tyler Finck. All rights reserved. [OFL] source: github.com: blackout/Blackout Midnight.ttf
+en-sunrise: Copyright (c) 2014 by Tyler Finck. All rights reserved. [OFL] source: github.com: blackout/Blackout Sunrise.ttf
+en-ostrich: Tyler Finck [OFL] source: github.com: ostrich-sans/OstrichSansInline-Regular.otf
+en-ostrichdash: Tyler Finck [OFL] source: github.com: ostrich-sans/OstrichSansDashed-Medium.otf
+en-knewave: Copyright (c) 2011 by Tyler Finck. All rights reserved. [OFL] source: github.com: knewave/knewave-outline.otf
+en-chunk: Copyright (c) 2014 by Meredith Mandel & Tyler Finck. All rights reserved. [OFL] source: github.com: chunk/Chunk Five Print.otf
+en-orbitron: Generated in 2009 by FontLab Studio. Copyright info pending. [OFL] source: github.com: orbitron/Orbitron Black.otf
+en-leaguescript: Generated in 2010 by FontLab Studio. Copyright info pending. [OFL] source: github.com: league-script-number-one/LeagueScriptNumberOne.otf
